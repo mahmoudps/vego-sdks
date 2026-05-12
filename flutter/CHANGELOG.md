@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to the `vego_iot` Flutter / Dart SDK are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+the SDK adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## 0.1.0 — 2026-05-12
+
+Initial public release.
+
+### Added
+- `VegoClient` REST client targeting the Vego IoT engine at the configured
+  `baseUrl`.
+- Resource namespaces: `auth`, `devices`, `commands`, `events`, `ota`,
+  `otaCampaigns`, `products`, `me`, `audit`, `notifications`, `operators`,
+  `tenants`, `reports`, `maintenance`, `geofences`.
+- WebSocket streaming over `/api/v1/ws` with reconnect + filter helpers.
+- HMAC-SHA256 webhook signature verification with constant-time comparison.
+- Pagination + retry helpers for long-running tasks.
+- Canonical typed models for `Device`, `Event`, `Command`, `OtaCampaign`,
+  `Webhook`, `Geofence`, `ApiKey`, `Tenant`, `Operator`, and `Report`.

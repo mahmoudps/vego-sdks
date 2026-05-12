@@ -1,0 +1,213 @@
+# vego/iot-laravel
+
+Laravel package for the Vego IoT Engine — service provider, facade, config publishing, queue jobs, and a broadcast bridge over the [`vego/iot-sdk`](../php) PHP SDK.
+
+![packagist](https://img.shields.io/packagist/v/vego/iot-laravel)
+![license](https://img.shields.io/badge/license-proprietary-blue)
+![laravel](https://img.shields.io/badge/laravel-10%20%7C%2011%20%7C%2012-ff2d20)
+
+PHP 8.1+; Laravel 10, 11, or 12.
+
+## Installation
+
+```bash
+composer require vego/iot-laravel
+php artisan vendor:publish --tag=vego-iot-config
+```
+
+The service provider auto-registers via Laravel's package discovery — no manual `config/app.php` edits needed.
+
+Early adopter / pre-Packagist install — point Composer at the public SDK repo over VCS (the `vego/iot-sdk` dep resolves from the same repo):
+
+```json
+{
+  "repositories": [
+    { "type": "vcs", "url": "https://github.com/mahmoudps/vego-sdks" }
+  ],
+  "require": {
+    "vego/iot-laravel": "dev-main"
+  }
+}
+```
+
+Then configure `.env`:
+
+```dotenv
+VEGO_IOT_BASE_URL=https://app.iot.vego.sa
+# Service-to-service — pre-issued operator JWT:
+VEGO_IOT_TOKEN=eyJhbGciOi…
+# Or a long-lived API key (recommended for production):
+VEGO_IOT_API_KEY=vego_iot_…
+```
+
+`config/vego-iot.php` (published above):
+
+```php
+return [
+    'base_url' => env('VEGO_IOT_BASE_URL', 'https://app.iot.vego.sa'),
+    'token'    => env('VEGO_IOT_TOKEN'),
+    'api_key'  => env('VEGO_IOT_API_KEY'),
+    'timeout'  => env('VEGO_IOT_TIMEOUT', 15),
+    'broadcast' => [
+        'enabled' => env('VEGO_IOT_BROADCAST', false),
+        'channel' => env('VEGO_IOT_BROADCAST_CHANNEL', 'vego.events'),
+        'kinds'   => null,        // null = re-fan everything
+    ],
+];
+```
+
+## Quickstart
+
+Use the facade or constructor injection — either resolves the same singleton-bound `VegoClient`:
+
+```php
+use Vego;
+use Vego\Iot\VegoClient;
+
+class FleetController
+{
+    public function unlock(string $id, VegoClient $vego)
+    {
+        return $vego->commands()->unlock($id, userId: auth()->id());
+    }
+
+    public function alarms(): array
+    {
+        return Vego::events()->query([
+            'kind'  => 'alarm',
+            'since' => now()->subDay()->toIso8601String(),
+            'limit' => 200,
+        ]);
+    }
+}
+```
+
+## Authentication
+
+Two interchangeable credential shapes — set whichever fits your deployment. The service provider prefers `VEGO_IOT_API_KEY` when both are present.
+
+| Credential | Source | Best for |
+| ---------- | ------ | -------- |
+| Operator JWT | `Vego::auth()->login()` or `VEGO_IOT_TOKEN` | Short tasks, interactive flows |
+| API key (`vego_iot_…`) | Mint in Settings → API keys | Service-to-service, daemons |
+
+## Resources
+
+The facade re-exports every PHP SDK resource — see [`vego/iot-sdk`](../php) for the full method catalog.
+
+| Resource | Description | Example |
+| -------- | ----------- | ------- |
+| `Vego::auth()` | Login flow and session inspection | `Vego::auth()->login($email, $pw)` |
+| `Vego::devices()` | Fleet inventory and per-device sessions | `Vego::devices()->list(['vendor' => 'tbit'])` |
+| `Vego::commands()` | Dispatch canonical commands across vendors | `Vego::commands()->unlock($id)` |
+| `Vego::events()` | Historical canonical-event query | `Vego::events()->query(['kind' => 'alarm'])` |
+| `Vego::vendors()` | Vendor adapters and per-adapter catalog | `Vego::vendors()->catalog('tbit-tcp')` |
+| `Vego::ota()` | Firmware images + OTA jobs | `Vego::ota()->list()` |
+| `Vego::simulators()` | Headless device simulators (dev / staging) | `Vego::simulators()->spawn(...)` |
+| `Vego::admin()` | API keys, webhooks, service-control endpoints | `Vego::admin()->apiKeys()->create(...)` |
+
+## Artisan commands
+
+```bash
+# Dispatch a canonical command by device UUID or IMEI
+php artisan vego:dispatch 8a3f1c20-… unlock --param=user_id=42
+php artisan vego:dispatch 862499071460100 voice_prompt --param=voice_id=welcome
+php artisan vego:dispatch 8a3f-… set_param --param=values=PULSE=120,MAXECUSPEED=25
+php artisan vego:dispatch 8a3f-… lock --transport=tcp
+
+# Stream events into Laravel — fires `vego.iot.<kind>` events
+php artisan vego:listen
+php artisan vego:listen --kinds=location,alarm --device=8a3f-…
+
+# Mint / inspect API keys
+php artisan vego:api-key create --name=mobile-app --role=read-only
+
+# Engine health snapshot
+php artisan vego:status
+```
+
+Exit codes are non-zero on any 4xx/5xx so the commands slot cleanly into shell pipelines, cron, and incident-response scripts.
+
+## WebSocket streaming → Laravel events + broadcasting
+
+Every frame received by `vego:listen` fires a Laravel event named `vego.iot.<kind>`:
+
+```php
+Event::listen('vego.iot.alarm', function (array $ev) {
+    Mail::to(config('app.oncall_email'))->send(new AlarmMail($ev));
+});
+
+Event::listen('vego.iot.location', function (array $ev) {
+    Redis::geoadd('fleet:positions', $ev['lng'], $ev['lat'], $ev['device_id']);
+});
+```
+
+Set `VEGO_IOT_BROADCAST=true` to re-fan each event on the `vego.events` channel via your configured broadcaster (Reverb, Pusher, Soketi):
+
+```js
+// resources/js/echo.js
+Echo.channel('vego.events').listen('.vego.iot.location', (ev) => {
+    map.moveMarker(ev.device_id, ev.lat, ev.lng);
+});
+```
+
+## Webhook signature verification
+
+The engine signs outbound webhook deliveries with HMAC-SHA256. Verify incoming requests in a controller:
+
+```php
+use Vego\IoT\Lib\WebhookVerifier;
+
+public function webhook(Request $req, WebhookVerifier $verifier)
+{
+    $event = $verifier->verify(
+        signatureHeader: $req->header('X-Vego-Signature') ?? '',
+        rawBody: $req->getContent(),
+    );
+    // dispatch a queued job, mutate state, etc.
+}
+```
+
+## Error handling
+
+```php
+use Vego\Iot\VegoException;
+
+try {
+    Vego::devices()->get('does-not-exist');
+} catch (VegoException $e) {
+    report($e);
+    abort($e->status, $e->detail);
+}
+```
+
+## Retry + pagination helpers
+
+The package re-exports the PHP SDK helpers `Vego\Iot\Helpers\Retry::withRetry()` and `Vego\Iot\Helpers\Paginate::paginate()`. Both compose naturally with Laravel's queue worker for long-running jobs.
+
+## Running `vego:listen` under supervisor
+
+`/etc/supervisor/conf.d/vego-listen.conf`:
+
+```ini
+[program:vego-listen]
+command=php /var/www/your-app/artisan vego:listen --kinds=location,alarm,command_ack
+directory=/var/www/your-app
+user=www-data
+autostart=true
+autorestart=true
+stopwaitsecs=3600
+stdout_logfile=/var/log/supervisor/vego-listen.log
+```
+
+`vego:listen` handles SIGTERM/SIGINT cleanly so supervisor restarts don't leak WebSocket connections.
+
+## Compatibility
+
+| SDK version | Engine API version | PHP | Laravel |
+| ----------- | ------------------ | --- | ------- |
+| `0.1.x`     | `/api/v1` (current) | `^8.1` | `^10.0 \| ^11.0 \| ^12.0` |
+
+## License
+
+Proprietary — © Vego Group. Use within Vego products and licensed integrations.

@@ -1,0 +1,432 @@
+/**
+ * Canonical types for the Vego IoT Engine — kept loose where the engine
+ * itself uses ``dict | None`` so the SDK stays useful without a code-gen
+ * step on every event-schema tweak.
+ *
+ * Field names mirror the engine's Pydantic models. When the wire schema
+ * changes, run the upstream `pytest tests/unit/codec/test_canonical.py`
+ * suite to detect drift, then bump the SDK version.
+ */
+
+// ---- core primitives -----------------------------------------------------
+
+export type UUID = string;
+export type ISODate = string;
+export type DeviceKind = "scooter" | "ebike" | "horselock" | "bike" | "unknown";
+export type TargetMode = "live" | "simulated";
+export type TransportKind =
+  | "tcp"           // Omni V2.0.7 LF-framed ASCII
+  | "tcp_binary"    // TBIT V1.0.3 0xAAAA framing
+  | "mqtt"
+  | "ble"
+  | "sim_loopback";
+
+// ---- device --------------------------------------------------------------
+
+export interface Device {
+  id: UUID;
+  imei: string;
+  label: string | null;
+  vendor: string;
+  adapter_name: string;
+  device_kind: DeviceKind;
+  hardware_type: string | null;
+  target_mode: TargetMode;
+  last_seen_at: ISODate | null;
+  fw_versions: Record<string, string>;
+  tags: Record<string, unknown>;
+  // Phase B snapshot fields — engine writes them on every persisted event so
+  // dashboards don't have to join the events hypertable.
+  last_battery_soc?: number | null;
+  last_battery_voltage_v?: number | null;
+  last_lat?: number | null;
+  last_lng?: number | null;
+  last_lock_sta?: number | null;
+  last_charging?: boolean | null;
+  last_csq?: number | null;
+  last_error_code?: number | null;
+  last_iot_vpc?: number | null;
+  last_event_time?: ISODate | null;
+}
+
+export interface DevicesQuery {
+  vendor?: string;
+  device_kind?: DeviceKind;
+  imei?: string;
+  /** Returned-row offset (0-based). Engine caps `limit` at 500. */
+  offset?: number;
+  limit?: number;
+}
+
+// ---- events --------------------------------------------------------------
+
+export type EventKind =
+  | "device_registered"
+  | "check_in"
+  | "heartbeat"
+  | "location"
+  | "command_ack"
+  | "lock_event"
+  | "alarm"
+  | "bms_info"
+  | "battery_pack"
+  | "config_info"
+  | "user_behavior"
+  | "rfid_event"
+  | "rfid_admin_ack"
+  | "ble_mac_info"
+  | "ota_progress"
+  | "network_event"
+  | "unknown_topic";
+
+/** Discriminated event envelope — every event has a ``kind`` field plus
+ * its own typed payload. The SDK exposes both the discriminated union and
+ * a generic ``Event`` alias for callers that don't want to narrow. */
+export interface EventBase {
+  id?: UUID;
+  device_id: UUID;
+  kind: EventKind;
+  time?: ISODate;
+  received_at?: ISODate;
+  payload?: Record<string, unknown>;
+}
+
+export interface LocationEvent extends EventBase {
+  kind: "location";
+  lat: number;
+  lng: number;
+  altitude_m?: number | null;
+  speed_kmh?: number | null;
+  heading_deg?: number | null;
+  valid: boolean;
+  source: "gps" | "lbs" | "wifi";
+}
+
+export interface HeartbeatEvent extends EventBase {
+  kind: "heartbeat";
+  voltage_pct?: number | null;
+  battery_voltage_v?: number | null;
+  csq?: number | null;
+  sys_soc?: number | null;
+  lock_state?: number | null;
+  charging?: boolean | null;
+}
+
+export interface AlarmEvent extends EventBase {
+  kind: "alarm";
+  alarm_type: string;
+  cleared?: boolean;
+}
+
+export interface CommandAckEvent extends EventBase {
+  kind: "command_ack";
+  command_id: UUID;
+  code: number;
+  detail?: string;
+  operation_id?: number | null;
+}
+
+export interface LockEvent extends EventBase {
+  kind: "lock_event";
+  operate: "lock" | "unlock";
+  lock_target: "vehicle" | "battery" | "cable" | "helmet" | "hub";
+  result: "success" | "failure";
+}
+
+export interface BmsInfoEvent extends EventBase {
+  kind: "bms_info";
+  voltage?: number | null;
+  current?: number | null;
+  temperature?: number | null;
+  cycles?: number | null;
+  capacity_pct?: number | null;
+  health_pct?: number | null;
+  battery_voltage_v?: number | null;
+  state_of_charge_pct?: number | null;
+  extras?: {
+    pack_serial?: string;
+    manufacturer?: string;
+    bms_version?: string;
+    cell_voltages_v?: number[];
+    [k: string]: unknown;
+  };
+}
+
+export type CanonicalEvent =
+  | LocationEvent
+  | HeartbeatEvent
+  | AlarmEvent
+  | CommandAckEvent
+  | LockEvent
+  | BmsInfoEvent
+  | EventBase;        // fallback for kinds without a typed shape yet
+
+export interface EventsQuery {
+  device_id?: UUID;
+  kind?: EventKind;
+  since?: ISODate;
+  until?: ISODate;
+  limit?: number;
+  offset?: number;
+}
+
+// ---- commands ------------------------------------------------------------
+
+/** Every canonical command shares this envelope; concrete commands add
+ * their own fields. The discriminator is ``name``. */
+export interface CommandBase {
+  name: string;
+  idempotency_key?: UUID;
+  expects_ack?: boolean;
+  ack_timeout_sec?: number;
+  notes?: string | null;
+}
+
+export interface UnlockCommand extends CommandBase {
+  name: "unlock";
+  user_id?: number;
+  reset_ride_time?: boolean;
+}
+
+export interface LockCommand extends CommandBase { name: "lock" }
+export interface LocateCommand extends CommandBase { name: "locate" }
+export interface RingCommand extends CommandBase { name: "ring"; times?: number }
+export interface PowerOffCommand extends CommandBase { name: "power_off" }
+export interface RebootCommand extends CommandBase { name: "reboot" }
+export interface VoicePromptCommand extends CommandBase {
+  name: "voice_prompt";
+  voice_id: string | number;
+}
+export interface QueryParamCommand extends CommandBase {
+  name: "query_param";
+  parameters: string[];
+}
+export interface SetParamCommand extends CommandBase {
+  name: "set_param";
+  values: Record<string, string>;
+}
+export interface GeofenceAccCommand extends CommandBase {
+  name: "geofence_acc";
+  enable: boolean;
+}
+export interface BatterySwapCommand extends CommandBase {
+  name: "battery_swap";
+  operation: "unlock" | "lock";
+}
+export interface PauseRideCommand extends CommandBase { name: "pause_ride" }
+export interface ResumeRideCommand extends CommandBase { name: "resume_ride" }
+export interface ForceUnlockCommand extends CommandBase {
+  name: "force_unlock";
+  reason: string;
+}
+export interface ArmAntitheftCommand extends CommandBase { name: "arm_antitheft" }
+export interface FusionLocateCommand extends CommandBase { name: "fusion_locate" }
+export interface UnlockExternalCommand extends CommandBase {
+  name: "unlock_external";
+  target: "battery" | "cable" | "helmet" | "hub";
+}
+export interface LockExternalCommand extends CommandBase {
+  name: "lock_external";
+  target: "battery" | "cable" | "helmet" | "hub";
+}
+
+export type CanonicalCommand =
+  | UnlockCommand | LockCommand | LocateCommand | RingCommand
+  | PowerOffCommand | RebootCommand
+  | VoicePromptCommand | QueryParamCommand | SetParamCommand
+  | GeofenceAccCommand | BatterySwapCommand
+  | PauseRideCommand | ResumeRideCommand | ForceUnlockCommand
+  | ArmAntitheftCommand | FusionLocateCommand
+  | UnlockExternalCommand | LockExternalCommand
+  // Fallback so callers can dispatch any future command without a SDK bump.
+  | (CommandBase & Record<string, unknown>);
+
+export interface CommandAck {
+  status: "queued" | "acked" | "timeout" | "failed";
+  code?: number;
+  detail?: string;
+  correlation_id?: UUID;
+  operation_id?: number | null;
+  latency_ms?: number | null;
+}
+
+// ---- vendors -------------------------------------------------------------
+
+export interface VendorAdapter {
+  name: string;
+  vendor: string;
+  description: string;
+  package: string;
+  version: string;
+  capabilities: string[];
+  transports: TransportKind[];
+  device_kinds: DeviceKind[];
+}
+
+export interface VendorCatalogVoice { id: number; name: string; label: string }
+export interface VendorCatalogParameter {
+  name: string;
+  kind: string;
+  scope: string;
+  label: string;
+}
+export interface VendorCatalogEntry { id: number; name: string; label: string }
+
+export interface VendorCatalog {
+  voices?: VendorCatalogVoice[];
+  parameters?: VendorCatalogParameter[];
+  remote_control?: VendorCatalogEntry[];
+  alarms?: VendorCatalogEntry[];
+  auto_events?: VendorCatalogEntry[];
+}
+
+// ---- auth ----------------------------------------------------------------
+
+export interface AuthSession {
+  access_token: string;
+  role: string;
+  email: string;
+}
+
+// ---- ota ----------------------------------------------------------------
+
+export interface FirmwareImage {
+  id: UUID;
+  vendor: string;
+  hardware_type: string;
+  version: string;
+  size_bytes: number;
+  checksum_sha256: string | null;
+  uploaded_at: ISODate;
+  notes?: string | null;
+}
+
+export interface OtaJob {
+  id: UUID;
+  firmware_image_id: UUID;
+  device_id: UUID;
+  state: "pending" | "in_progress" | "completed" | "failed" | "cancelled";
+  update_type: string;
+  bytes_done: number;
+  bytes_total: number;
+  started_at: ISODate;
+  finished_at: ISODate | null;
+  last_error?: string | null;
+}
+
+// ---- simulators ---------------------------------------------------------
+
+export interface SimRun {
+  id: string;
+  pid: number;
+  running: boolean;
+  exit_code: number | null;
+  started_at: ISODate;
+  vendor: string;
+  transport: string;
+  kind: string;
+  count: number;
+  command: string;
+}
+
+export interface SimSpawnRequest {
+  vendor: "omni" | "tbit" | string;
+  transport: "tcp" | "tcp_binary" | "mqtt" | string;
+  kind: "scooter" | "ebike" | "horselock" | string;
+  count: number;
+  bbox?: [number, number, number, number];
+  scenario?: string;
+  engine_host?: string;
+  tcp_port?: number;
+  mqtt_port?: number;
+}
+
+// ---- admin --------------------------------------------------------------
+
+export interface ApiKeySummary {
+  id: UUID;
+  name: string;
+  prefix: string;                  // "vego_iot_AbCd"
+  scopes: string[];
+  /** Inferred role — matches a ROLE_PRESETS bundle exactly, or
+   * "custom" when the operator hand-picked scopes. */
+  role: string;
+  created_at: ISODate;
+  last_used_at: ISODate | null;
+  expires_at: ISODate | null;
+  revoked_at: ISODate | null;
+}
+
+/** Returned by `POST /admin/api-keys` — the FULL token is visible only at
+ * creation time; only the prefix + hash are stored server-side after. */
+export interface ApiKeyCreated extends ApiKeySummary {
+  token: string;                   // full `vego_iot_…` string — copy now
+}
+
+/** One entry in the role catalogue returned by
+ * `GET /admin/api-keys/roles`. Use these to render a curated role
+ * picker in your own admin UI; falling back to `permissions` for the
+ * grouped fine-tuning view. */
+export interface ApiKeyRolePreset {
+  key: string;
+  label: string;
+  description: string;
+  scopes: string[];
+}
+
+/** Permission groups (resource-organised view of the scope catalogue)
+ * from `GET /admin/api-keys/permissions`. */
+export interface PermissionGroup {
+  key: string;
+  label: string;
+  scopes: string[];
+}
+
+export interface Webhook {
+  id: UUID;
+  name: string;
+  url: string;
+  event_filter: string[];
+  secret?: string;
+  active: boolean;
+  created_at: ISODate;
+  last_delivery_at: ISODate | null;
+  last_status_code: number | null;
+}
+
+export interface WebhookDelivery {
+  id: UUID;
+  webhook_id: UUID;
+  event_kind: string;
+  attempt: number;
+  status_code: number | null;
+  duration_ms: number | null;
+  error: string | null;
+  delivered_at: ISODate;
+}
+
+export interface DeviceSession {
+  id: UUID;
+  device_id: UUID;
+  transport: TransportKind;
+  remote_addr: string | null;
+  started_at: ISODate;
+  ended_at: ISODate | null;
+  bytes_in: number;
+  bytes_out: number;
+  reason?: string | null;
+}
+
+// ---- errors --------------------------------------------------------------
+
+export class VegoError extends Error {
+  readonly status: number;
+  readonly detail: string;
+  readonly body: unknown;
+  constructor(status: number, detail: string, body?: unknown) {
+    super(`Vego API error ${status}: ${detail}`);
+    this.status = status;
+    this.detail = detail;
+    this.body = body;
+  }
+}

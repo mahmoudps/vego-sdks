@@ -1,0 +1,194 @@
+# @vego/iot-sdk
+
+Official TypeScript / JavaScript SDK for the Vego IoT Engine — a typed REST + WebSocket client for fleet, telematics, and lock-management workflows.
+
+![npm](https://img.shields.io/npm/v/@vego/iot-sdk)
+![license](https://img.shields.io/badge/license-proprietary-blue)
+![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen)
+
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP, future plug-ins). Works in browsers, Node 18+, Deno, Bun, and Cloudflare Workers. Zero runtime dependencies.
+
+## Installation
+
+```bash
+npm install @vego/iot-sdk
+# or
+yarn add @vego/iot-sdk
+# or
+pnpm add @vego/iot-sdk
+```
+
+Early adopter / pre-publish install — fetch directly from the public SDK repo:
+
+```bash
+npm install https://github.com/mahmoudps/vego-sdks/archive/refs/heads/main.tar.gz
+```
+
+## Quickstart
+
+```ts
+import { VegoClient } from "@vego/iot-sdk";
+
+const vego = new VegoClient({ baseUrl: "https://app.iot.vego.sa" });
+await vego.auth.login("admin@vego.sa", process.env.VEGO_PASSWORD!);
+
+const devices = await vego.devices.list({ vendor: "tbit" });
+await vego.commands.dispatch(devices[0].id, { name: "unlock" });
+
+const stream = vego.stream({ kinds: ["location", "alarm"] });
+for await (const ev of stream) console.log(ev);
+```
+
+## Authentication
+
+Two interchangeable credential shapes ride the same `Authorization: Bearer` header — the server discriminates by token prefix.
+
+```ts
+// Operator JWT — short-lived, exchanged via auth.login().
+await vego.auth.login("admin@vego.sa", "…");
+
+// Long-lived API key (token starts with vego_iot_…).
+const vego = new VegoClient({
+  baseUrl: "https://app.iot.vego.sa",
+  apiKey: process.env.VEGO_API_KEY,
+});
+```
+
+The cached token is reused on every REST request and embedded into the WebSocket URL. Call `vego.auth.logout()` to clear it locally.
+
+## Resources
+
+| Resource | Description | Example |
+| -------- | ----------- | ------- |
+| `vego.auth` | Login flow and session inspection | `vego.auth.login(email, password)` |
+| `vego.devices` | Fleet inventory and per-device sessions | `vego.devices.list({ vendor: "tbit" })` |
+| `vego.commands` | Dispatch canonical commands across vendors | `vego.commands.dispatch(id, { name: "unlock" })` |
+| `vego.events` | Historical canonical-event query | `vego.events.query({ kind: "alarm" })` |
+| `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog("tbit-tcp")` |
+| `vego.ota` | Firmware images + OTA jobs | `vego.ota.upload({ vendor, hardwareType, version, file })` |
+| `vego.simulators` | Headless device simulators (dev / staging) | `vego.simulators.spawn({ vendor, count })` |
+| `vego.health` | Liveness + readiness probes | `vego.health.healthz()` |
+| `vego.status` | Subsystem + adapter status snapshot | `vego.status.get()` |
+| `vego.admin.apiKeys` | Mint, list, revoke long-lived API keys | `vego.admin.apiKeys.create({ name, role })` |
+| `vego.admin.webhooks` | Outbound webhook records + delivery log | `vego.admin.webhooks.create({ url, event_filter })` |
+| `vego.admin.services` | Service-control endpoints (MQTT, plugins, cache) | `vego.admin.services.pluginsReload()` |
+
+Endpoints not yet typed are reachable through the escape hatch:
+
+```ts
+const rows = await vego.request<MyShape>("GET", "/api/v1/admin/audit", {
+  query: { since: "2026-05-01T00:00:00Z" },
+});
+```
+
+## WebSocket streaming
+
+```ts
+const stream = vego.stream({
+  kinds: ["location", "heartbeat", "alarm"],
+  device_id: "8a3f1c20-…",   // optional
+  maxAttempts: Infinity,      // default — reconnect forever
+  backoffMs: 1_000,           // initial backoff, doubles up to 30s
+});
+
+for await (const ev of stream) {
+  switch (ev.kind) {
+    case "location": /* { lat, lng, speed_kmh, … } */ break;
+    case "heartbeat": /* { voltage_pct, csq, charging, … } */ break;
+    case "alarm": /* { alarm_type, cleared, … } */ break;
+  }
+}
+
+stream.close();
+```
+
+The stream auto-reconnects with exponential backoff and replays the subscription filter on every reconnect. Buffered events survive a sub-30-second outage.
+
+For Node < 22 (no global `WebSocket`), inject an implementation:
+
+```bash
+npm install ws
+```
+
+```ts
+import { WebSocket } from "ws";
+const stream = vego.stream({ WebSocketImpl: WebSocket as never });
+```
+
+## Webhook signature verification
+
+The engine signs outbound webhook deliveries with HMAC-SHA256 over a timestamped envelope (`X-Vego-Signature: t=…, v1=…`). The bundled verifier is timing-safe and works in both Node and browser runtimes:
+
+```ts
+import { verifyWebhook, WebhookVerificationError } from "@vego/iot-sdk";
+
+try {
+  const event = await verifyWebhook(
+    { headers: req.headers, rawBody: rawBody },
+    { secret: process.env.VEGO_WEBHOOK_SECRET! },
+  );
+  console.log(event.eventType, event.body);
+} catch (err) {
+  if (err instanceof WebhookVerificationError) {
+    // err.code is "missing" | "stale" | "bad_signature"
+  }
+  throw err;
+}
+```
+
+## Error handling
+
+Every non-2xx response throws a `VegoError` carrying the HTTP status and the engine's `detail` string:
+
+```ts
+import { VegoError } from "@vego/iot-sdk";
+
+try {
+  await vego.devices.get("does-not-exist");
+} catch (e) {
+  if (e instanceof VegoError) {
+    console.error(`API error ${e.status}: ${e.detail}`);
+  }
+}
+```
+
+## Retry + pagination helpers
+
+Jittered exponential backoff for transient failures:
+
+```ts
+import { withRetry } from "@vego/iot-sdk";
+
+const devices = await withRetry(() => vego.devices.list(), {
+  maxAttempts: 5,
+  baseMs: 500,
+  capMs: 30_000,
+  jitter: "full",
+});
+```
+
+Cursor-based pagination for any list endpoint that returns `{ data, meta: { next_cursor } }`:
+
+```ts
+import { paginate, collect } from "@vego/iot-sdk";
+
+for await (const row of paginate((cursor) =>
+  vego.request("GET", "/api/v1/admin/audit", { query: { cursor } })
+)) {
+  // ...
+}
+
+const all = await collect(paginate(fetchPage), 5_000);
+```
+
+## Compatibility
+
+| SDK version | Engine API version | Node | TypeScript |
+| ----------- | ------------------ | ---- | ---------- |
+| `0.1.x`     | `/api/v1` (current) | `>=18` | `>=5.0` |
+
+The SDK and engine version in lockstep — minor-version bumps land in the same release.
+
+## License
+
+Proprietary — © Vego Group. Use within Vego products and licensed integrations.

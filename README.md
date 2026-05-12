@@ -1,0 +1,72 @@
+# Vego IoT SDKs
+
+Official client libraries for the **Vego IoT Engine** — a universal, vendor-agnostic IoT control plane covering Omni (MQTT + TCP + BLE) and TBIT (binary TCP) hardware, with plug-in slots for any future vendor.
+
+Every SDK speaks the same wire contract: REST over HTTPS at `/api/v1/*`, streaming over WSS at `/ws?token=<JWT>`, signed outbound webhooks, and OpenAPI 3 docs at `/openapi.json`. Authentication is JWT-bearer plus long-lived API keys (`vego_iot_…`) — both ride `Authorization: Bearer`.
+
+## Available SDKs
+
+| Language / framework | Package | Registry | Install | Docs |
+| -------------------- | ------- | -------- | ------- | ---- |
+| TypeScript / JavaScript | `@vego/iot-sdk` | [npm](https://www.npmjs.com/package/@vego/iot-sdk) | `npm install @vego/iot-sdk` | [`./npm`](./npm) |
+| Python 3.9+ | `vego-iot-sdk` | [PyPI](https://pypi.org/project/vego-iot-sdk/) | `pip install vego-iot-sdk` | [`./python`](./python) |
+| PHP 8.1+ | `vego/iot-sdk` | [Packagist](https://packagist.org/packages/vego/iot-sdk) | `composer require vego/iot-sdk` | [`./php`](./php) |
+| Laravel 10 / 11 / 12 | `vego/iot-laravel` | [Packagist](https://packagist.org/packages/vego/iot-laravel) | `composer require vego/iot-laravel` | [`./laravel`](./laravel) |
+| Flutter / Dart 3+ | `vego_iot` | [pub.dev](https://pub.dev/packages/vego_iot) | `flutter pub add vego_iot` | [`./flutter`](./flutter) |
+
+## Common quickstart
+
+Every SDK exposes the same building blocks; client code reads almost identically across stacks.
+
+```text
+client.auth.login(email, password)            -> session
+client.devices.list({ vendor: "tbit" })       -> Device[]
+client.commands.dispatch(deviceId, command)   -> CommandAck
+client.events.query({ kind, since, until })   -> Event[]
+client.vendors.catalog("tbit-tcp")            -> VendorCatalog
+client.stream({ kinds: ["location"] })        -> AsyncIterable<Event>
+```
+
+Pick a stack-specific quickstart:
+
+- TypeScript / Node → [`./npm`](./npm)
+- PHP (Slim, Symfony, vanilla) → [`./php`](./php)
+- Laravel monolith → [`./laravel`](./laravel)
+- Flutter / mobile → [`./flutter`](./flutter)
+- Python → [`./python`](./python)
+
+## Authentication
+
+The engine accepts two interchangeable credential shapes on every endpoint:
+
+- **Operator JWT** — short-lived, exchanged via `auth.login(email, password)`. Best for interactive flows.
+- **API key** — long-lived bearer token starting with `vego_iot_…`, minted in Settings → API keys with a curated scope bundle. Best for service-to-service integrations.
+
+Both ride `Authorization: Bearer <token>` (REST) or the `?token=` query parameter (WebSocket). The engine discriminates by token prefix.
+
+## Versioning policy
+
+- **Semver** — `MAJOR.MINOR.PATCH`. Breaking changes bump MAJOR; new resource methods bump MINOR; bug fixes bump PATCH.
+- **Lockstep release** — every published SDK ships the same version on the same day. Mixed-version installs are unsupported; pin to a release tag.
+- **API stability** — once a method lands in a released SDK it cannot be removed without a MAJOR bump. Internal helpers may shift between minors.
+
+## Compatibility
+
+| SDK version | Engine API version | Notes |
+| ----------- | ------------------ | ----- |
+| `0.1.x`     | `/api/v1` (current) | Initial public preview — covers all documented endpoints. |
+
+The engine ships forward-compatible API responses; older SDKs continue to work against newer engines, only missing access to newly-added resource methods.
+
+## Webhook signature verification
+
+Outbound webhook deliveries carry an `X-Vego-Signature: t=<unix>, v1=<hex>` header — HMAC-SHA256 over `"<unix>.<raw_body>"`. Every SDK ships a timing-safe verifier; the engine emits the same signature shape across all stacks so configuration is consistent.
+
+## License
+
+Proprietary — © Vego Group. Use within Vego products and licensed integrations.
+
+## Links
+
+- Engine + OpenAPI docs: `https://app.iot.vego.sa/docs`
+- Issue tracker (public SDKs): [`github.com/mahmoudps/vego-sdks/issues`](https://github.com/mahmoudps/vego-sdks/issues)

@@ -1,0 +1,40 @@
+{
+    "name": "vego/iot-laravel",
+    "description": "Laravel package wrapping the Vego IoT SDK — service provider, facade, config publishing, queue jobs, broadcast bridge.",
+    "type": "library",
+    "license": "proprietary",
+    "homepage": "https://github.com/mahmoudps/vego-sdks/tree/main/laravel",
+    "support": {
+        "source": "https://github.com/mahmoudps/vego-sdks/tree/main/laravel",
+        "issues": "https://github.com/mahmoudps/vego-sdks/issues"
+    },
+    "require": {
+        "php": "^8.1",
+        "vego/iot-sdk": "^0.1",
+        "illuminate/support": "^10.0|^11.0|^12.0",
+        "illuminate/contracts": "^10.0|^11.0|^12.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^8.0|^9.0",
+        "phpunit/phpunit": "^10.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Vego\\Iot\\Laravel\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Vego\\Iot\\Laravel\\VegoIotServiceProvider"
+            ],
+            "aliases": {
+                "Vego": "Vego\\Iot\\Laravel\\Facades\\Vego"
+            }
+        }
+    },
+    "minimum-stability": "stable",
+    "config": {
+        "sort-packages": true
+    }
+}

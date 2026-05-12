@@ -1,0 +1,432 @@
+/**
+ * REST client — wraps every documented `/api/v1/*` endpoint behind typed
+ * resource modules. Uses the native `fetch` API so the package runs in
+ * browsers, Node 18+, Deno, Bun, and Cloudflare Workers without any
+ * transitive dependency.
+ */
+
+import type {
+  ApiKeyCreated,
+  ApiKeyRolePreset,
+  ApiKeySummary,
+  AuthSession,
+  PermissionGroup,
+  CanonicalCommand,
+  CanonicalEvent,
+  CommandAck,
+  Device,
+  DeviceSession,
+  DevicesQuery,
+  EventsQuery,
+  FirmwareImage,
+  OtaJob,
+  SimRun,
+  SimSpawnRequest,
+  UUID,
+  VendorAdapter,
+  VendorCatalog,
+  Webhook,
+  WebhookDelivery,
+} from "./types.js";
+import { VegoError } from "./types.js";
+
+export interface VegoClientOptions {
+  /** Base URL of the engine — typically ``https://app.iot.vego.sa``. */
+  baseUrl: string;
+  /** Pre-authenticated JWT bearer token (skip ``auth.login`` if supplied). */
+  token?: string;
+  /** Long-lived API key minted in Settings → API keys. Tokens that start
+   * with ``vego_iot_`` are auto-detected; this option just clarifies
+   * intent. Mutually exclusive with ``token``. */
+  apiKey?: string;
+  /** Per-request timeout in ms. Default 15s. */
+  timeoutMs?: number;
+  /** Override the global ``fetch`` (e.g. for tests). */
+  fetch?: typeof fetch;
+  /** Called with ``(req, res)`` after every request — handy for tracing. */
+  onResponse?: (req: { method: string; url: string }, res: Response) => void;
+}
+
+export class VegoClient {
+  readonly baseUrl: string;
+  private _token: string | undefined;
+  private readonly timeoutMs: number;
+  private readonly _fetch: typeof fetch;
+  private readonly onResponse?: VegoClientOptions["onResponse"];
+
+  readonly auth: AuthResource;
+  readonly devices: DevicesResource;
+  readonly commands: CommandsResource;
+  readonly events: EventsResource;
+  readonly vendors: VendorsResource;
+  readonly health: HealthResource;
+  readonly ota: OtaResource;
+  readonly simulators: SimulatorsResource;
+  readonly status: StatusResource;
+  readonly admin: AdminResource;
+
+  constructor(opts: VegoClientOptions) {
+    if (!opts.baseUrl) throw new Error("VegoClient: baseUrl is required");
+    if (opts.token && opts.apiKey) {
+      throw new Error("VegoClient: pass either `token` (JWT) or `apiKey`, not both");
+    }
+    this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
+    this._token = opts.token ?? opts.apiKey;
+    this.timeoutMs = opts.timeoutMs ?? 15_000;
+    this._fetch = opts.fetch ?? fetch.bind(globalThis);
+    this.onResponse = opts.onResponse;
+
+    this.auth = new AuthResource(this);
+    this.devices = new DevicesResource(this);
+    this.commands = new CommandsResource(this);
+    this.events = new EventsResource(this);
+    this.vendors = new VendorsResource(this);
+    this.health = new HealthResource(this);
+    this.ota = new OtaResource(this);
+    this.simulators = new SimulatorsResource(this);
+    this.status = new StatusResource(this);
+    this.admin = new AdminResource(this);
+  }
+
+  /** Currently-set JWT, if any. Returned untouched (no escaping). */
+  get token(): string | undefined { return this._token; }
+  setToken(token: string | undefined): void { this._token = token; }
+
+  /** Low-level request helper — exposed so callers can hit not-yet-typed
+   * endpoints without dropping out of the SDK.
+   *
+   * Pass ``bodyRaw: true`` to send ``body`` as-is (e.g. a FormData for
+   * multipart uploads); otherwise the body is JSON-stringified and
+   * ``Content-Type: application/json`` is forced. */
+  async request<T>(method: string, path: string, opts: {
+    query?: Record<string, unknown>;
+    body?: unknown;
+    bodyRaw?: boolean;
+    headers?: Record<string, string>;
+  } = {}): Promise<T> {
+    const url = new URL(this.baseUrl + path);
+    if (opts.query) {
+      for (const [k, v] of Object.entries(opts.query)) {
+        if (v === undefined || v === null) continue;
+        url.searchParams.set(k, String(v));
+      }
+    }
+    const headers: Record<string, string> = {
+      "Accept": "application/json",
+      ...(opts.headers ?? {}),
+    };
+    if (this._token) headers["Authorization"] = `Bearer ${this._token}`;
+    if (opts.body !== undefined && !opts.bodyRaw) {
+      headers["Content-Type"] = "application/json";
+    }
+
+    let bodyToSend: BodyInit | undefined;
+    if (opts.body !== undefined) {
+      bodyToSend = opts.bodyRaw
+        ? (opts.body as BodyInit)
+        : JSON.stringify(opts.body);
+    }
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
+    let res: Response;
+    try {
+      res = await this._fetch(url.toString(), {
+        method,
+        headers,
+        body: bodyToSend,
+        signal: ctrl.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    this.onResponse?.({ method, url: url.toString() }, res);
+
+    if (res.status === 204) return undefined as unknown as T;
+    const ct = res.headers.get("content-type") ?? "";
+    const data: unknown = ct.includes("json") ? await res.json() : await res.text();
+    if (!res.ok) {
+      const detail = isObject(data) && typeof data.detail === "string"
+        ? data.detail
+        : res.statusText;
+      throw new VegoError(res.status, detail, data);
+    }
+    return data as T;
+  }
+}
+
+// ---- resource modules ----------------------------------------------------
+
+class AuthResource {
+  constructor(private readonly c: VegoClient) {}
+
+  /** POST /api/v1/auth/login — accepts email + password, returns a JWT.
+   * Also persists the token on the client so subsequent calls are
+   * authenticated; pass ``{ persist: false }`` to opt out. */
+  async login(email: string, password: string, opts: { persist?: boolean } = {}): Promise<AuthSession> {
+    const out = await this.c.request<AuthSession>("POST", "/api/v1/auth/login", {
+      body: { email, password },
+    });
+    if (opts.persist !== false) this.c.setToken(out.access_token);
+    return out;
+  }
+
+  async me(): Promise<Record<string, unknown>> {
+    return this.c.request("GET", "/api/v1/auth/me");
+  }
+
+  logout(): void {
+    this.c.setToken(undefined);
+  }
+}
+
+class DevicesResource {
+  constructor(private readonly c: VegoClient) {}
+
+  list(query: DevicesQuery = {}): Promise<Device[]> {
+    return this.c.request("GET", "/api/v1/devices", { query: query as Record<string, unknown> });
+  }
+  get(id: UUID): Promise<Device> {
+    return this.c.request("GET", `/api/v1/devices/${encodeURIComponent(id)}`);
+  }
+  update(id: UUID, patch: Partial<Pick<Device, "label" | "target_mode" | "tags">>): Promise<Device> {
+    return this.c.request("PATCH", `/api/v1/devices/${encodeURIComponent(id)}`, { body: patch });
+  }
+  /** Soft-delete the device (preserves event history). Admin scope only. */
+  delete(id: UUID): Promise<void> {
+    return this.c.request("DELETE", `/api/v1/devices/${encodeURIComponent(id)}`);
+  }
+  /** Recent transport sessions for the device (TCP / MQTT / BLE handshakes). */
+  sessions(id: UUID): Promise<DeviceSession[]> {
+    return this.c.request("GET", `/api/v1/devices/${encodeURIComponent(id)}/sessions`);
+  }
+}
+
+class CommandsResource {
+  constructor(private readonly c: VegoClient) {}
+
+  /** POST /api/v1/commands — dispatch a canonical command. The SDK
+   * synthesises an idempotency_key when the caller omits it so retries
+   * are safe. */
+  async dispatch(
+    device_id: UUID,
+    command: CanonicalCommand,
+    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+  ): Promise<CommandAck> {
+    const body = {
+      device_id,
+      command: {
+        idempotency_key: (command as { idempotency_key?: string }).idempotency_key ?? crypto.randomUUID(),
+        ...command,
+      },
+      transport: opts.transport,
+    };
+    return this.c.request("POST", "/api/v1/commands", { body });
+  }
+
+  /** GET /api/v1/canonical/schemas — JSON-Schema definitions for every
+   * command + category mapping. Used by the SPA's CommandConsole to
+   * render dynamic forms. */
+  schemas(): Promise<{ categories: Record<string, string[]>; commands: Record<string, { model: string; schema: unknown }> }> {
+    return this.c.request("GET", "/api/v1/canonical/schemas");
+  }
+}
+
+class EventsResource {
+  constructor(private readonly c: VegoClient) {}
+
+  query(q: EventsQuery = {}): Promise<CanonicalEvent[]> {
+    return this.c.request("GET", "/api/v1/events", { query: q as Record<string, unknown> });
+  }
+}
+
+class VendorsResource {
+  constructor(private readonly c: VegoClient) {}
+
+  list(): Promise<VendorAdapter[]> {
+    return this.c.request("GET", "/api/v1/vendors");
+  }
+  /** GET /api/v1/vendors/{name}/catalog — vendor-specific vocabulary
+   * (voice IDs, parameter names, alarms…) so clients can render typed
+   * pickers without hard-coding each vendor's vocabulary. */
+  catalog(name: string): Promise<VendorCatalog> {
+    return this.c.request("GET", `/api/v1/vendors/${encodeURIComponent(name)}/catalog`);
+  }
+}
+
+class HealthResource {
+  constructor(private readonly c: VegoClient) {}
+
+  healthz(): Promise<{ status: "ok" }> {
+    return this.c.request("GET", "/api/v1/healthz");
+  }
+  readyz(): Promise<{ status: "ready" | "degraded" }> {
+    return this.c.request("GET", "/api/v1/readyz");
+  }
+}
+
+class StatusResource {
+  constructor(private readonly c: VegoClient) {}
+
+  /** GET /api/v1/status — engine subsystems + adapters + protocols. */
+  get(): Promise<Record<string, unknown>> {
+    return this.c.request("GET", "/api/v1/status");
+  }
+}
+
+class OtaResource {
+  constructor(private readonly c: VegoClient) {}
+
+  list(): Promise<FirmwareImage[]> {
+    return this.c.request("GET", "/api/v1/ota/firmware");
+  }
+
+  /** Upload a firmware image. The browser builds the multipart body from
+   * a `File`/`Blob`; Node callers pass a `Buffer` (which the global
+   * ``Blob`` polyfill on Node 18+ converts cleanly). */
+  async upload(opts: {
+    vendor: string;
+    hardwareType: string;
+    version: string;
+    file: Blob | Uint8Array;        // Node Buffer extends Uint8Array, so this covers it
+    filename?: string;
+    notes?: string;
+  }): Promise<FirmwareImage> {
+    const fd = new FormData();
+    fd.set("vendor", opts.vendor);
+    fd.set("hardware_type", opts.hardwareType);
+    fd.set("version", opts.version);
+    if (opts.notes) fd.set("notes", opts.notes);
+    const blob = opts.file instanceof Blob
+      ? opts.file
+      : new Blob([opts.file as BlobPart], { type: "application/octet-stream" });
+    fd.set("file", blob, opts.filename ?? `${opts.vendor}-${opts.version}.bin`);
+    return this.c.request("POST", "/api/v1/ota/firmware", {
+      body: fd,
+      // Let fetch set the multipart boundary itself; force-skip JSON shape.
+      bodyRaw: true,
+    });
+  }
+
+  jobs(): Promise<OtaJob[]> {
+    return this.c.request("GET", "/api/v1/ota/jobs");
+  }
+}
+
+class SimulatorsResource {
+  constructor(private readonly c: VegoClient) {}
+
+  list(): Promise<SimRun[]> {
+    return this.c.request("GET", "/api/v1/simulators");
+  }
+  spawn(req: SimSpawnRequest): Promise<SimRun> {
+    return this.c.request("POST", "/api/v1/simulators/spawn", { body: req });
+  }
+  stop(id: string): Promise<SimRun> {
+    return this.c.request("DELETE", `/api/v1/simulators/${encodeURIComponent(id)}`);
+  }
+}
+
+class AdminResource {
+  constructor(private readonly c: VegoClient) {}
+
+  readonly apiKeys = {
+    /** Mint a new API key. Either pass ``role`` (one of the curated
+     * preset names from ``apiKeys.roles()``) to get a vetted scope
+     * bundle, or pass ``scopes`` directly for hand-picked permissions.
+     * Both can be combined — the union is granted, with no duplicates.
+     *
+     * The full ``vego_iot_…`` token is returned ONLY at creation time;
+     * persist it immediately, the server only keeps SHA-256(token) + a
+     * 4-char prefix afterwards. */
+    create: (body: {
+      name: string;
+      role?: string | null;
+      scopes?: string[];
+      expires_at?: string | null;
+    }): Promise<ApiKeyCreated> =>
+      this.c.request("POST", "/api/v1/admin/api-keys", { body }),
+
+    list: (): Promise<ApiKeySummary[]> =>
+      this.c.request("GET", "/api/v1/admin/api-keys"),
+
+    /** Revoke a key. Cache is invalidated immediately — the next request
+     * with the revoked key returns 401 within milliseconds. */
+    revoke: (id: UUID): Promise<ApiKeySummary> =>
+      this.c.request("DELETE", `/api/v1/admin/api-keys/${encodeURIComponent(id)}`),
+
+    /** GET /api/v1/admin/api-keys/scopes — flat catalogue of grantable
+     * scope strings (`events:read`, `commands:write`, `admin:*`, …). */
+    scopes: (): Promise<string[]> =>
+      this.c.request("GET", "/api/v1/admin/api-keys/scopes"),
+
+    /** GET /api/v1/admin/api-keys/roles — curated role presets the SPA
+     * uses for its "New API Key" picker. Use these to render the same
+     * picker in your own admin UI. */
+    roles: (): Promise<ApiKeyRolePreset[]> =>
+      this.c.request("GET", "/api/v1/admin/api-keys/roles"),
+
+    /** GET /api/v1/admin/api-keys/permissions — scopes grouped by
+     * resource (devices / events / commands / OTA / admin). Drives the
+     * grouped fine-tuning view in the SPA. */
+    permissions: (): Promise<PermissionGroup[]> =>
+      this.c.request("GET", "/api/v1/admin/api-keys/permissions"),
+  };
+
+  readonly webhooks = {
+    create: (body: {
+      name: string;
+      url: string;
+      event_filter: string[];
+      secret?: string;
+      active?: boolean;
+    }): Promise<Webhook> =>
+      this.c.request("POST", "/api/v1/admin/webhooks", { body }),
+
+    list: (): Promise<Webhook[]> =>
+      this.c.request("GET", "/api/v1/admin/webhooks"),
+
+    update: (id: UUID, patch: Partial<Pick<Webhook, "name" | "url" | "event_filter" | "secret" | "active">>): Promise<Webhook> =>
+      this.c.request("PATCH", `/api/v1/admin/webhooks/${encodeURIComponent(id)}`, { body: patch }),
+
+    delete: (id: UUID): Promise<void> =>
+      this.c.request("DELETE", `/api/v1/admin/webhooks/${encodeURIComponent(id)}`),
+
+    /** Recent webhook delivery attempts. Pass ``since`` to scope a
+     * window; pass ``min_attempt=2`` to surface retries only. */
+    deliveries: (query: {
+      since?: string;
+      webhook_id?: UUID;
+      min_attempt?: number;
+      limit?: number;
+    } = {}): Promise<WebhookDelivery[]> =>
+      this.c.request("GET", "/api/v1/admin/webhooks/deliveries", { query }),
+  };
+
+  readonly services = {
+    /** Force the MQTT bridge to drop + reconnect (use after a broker
+     * password rotation). */
+    mqttReconnect: (): Promise<{ ok: true }> =>
+      this.c.request("POST", "/api/v1/admin/services/mqtt/reconnect"),
+
+    /** Re-discover vendor adapters via entry points + local-register
+     * fallback. Picks up newly-installed plug-ins without restarting
+     * the container. */
+    pluginsReload: (): Promise<{ ok: true; adapters: string[] }> =>
+      this.c.request("POST", "/api/v1/admin/services/plugins/reload"),
+
+    /** Drop all in-memory caches (API-key cache, schema cache, …). */
+    cacheClear: (): Promise<{ ok: true }> =>
+      this.c.request("POST", "/api/v1/admin/services/cache/clear"),
+
+    /** Flush queued webhook deliveries immediately. */
+    webhooksFlush: (): Promise<{ ok: true; flushed: number }> =>
+      this.c.request("POST", "/api/v1/admin/services/webhooks/flush"),
+  };
+}
+
+// ---- helpers -------------------------------------------------------------
+
+function isObject(x: unknown): x is Record<string, unknown> {
+  return !!x && typeof x === "object" && !Array.isArray(x);
+}

@@ -1,0 +1,61 @@
+{
+  "name": "@vego/iot-sdk",
+  "version": "0.1.0",
+  "description": "Official TypeScript SDK for the Vego IoT Engine — REST + WebSocket client with typed canonical models. Universal for Omni + TBIT and any future vendor.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "vego",
+    "iot",
+    "mqtt",
+    "scooter",
+    "ebike",
+    "omni",
+    "tbit",
+    "fleet",
+    "telematics",
+    "sdk"
+  ],
+  "author": "Vego Group",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mahmoudps/vego-sdks.git",
+    "directory": "npm"
+  },
+  "homepage": "https://github.com/mahmoudps/vego-sdks/tree/main/npm",
+  "bugs": {
+    "url": "https://github.com/mahmoudps/vego-sdks/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.4.0"
+  }
+}

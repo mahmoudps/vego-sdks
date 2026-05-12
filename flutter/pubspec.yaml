@@ -1,0 +1,24 @@
+name: vego_iot
+description: >-
+  Official Flutter/Dart SDK for the Vego IoT Engine — REST + WebSocket client
+  with typed canonical models, universal across Omni and TBIT hardware.
+version: 0.1.0
+homepage: https://github.com/mahmoudps/vego-sdks/tree/main/flutter
+repository: https://github.com/mahmoudps/vego-sdks
+issue_tracker: https://github.com/mahmoudps/vego-sdks/issues
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+
+dependencies:
+  http: ^1.2.0
+  web_socket_channel: ^2.4.0
+  meta: ^1.11.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.24.0
+  lints: ^3.0.0
+  crypto: ^3.0.6

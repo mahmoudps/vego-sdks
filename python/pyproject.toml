@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vego-iot-sdk"
+version = "0.1.0"
+description = "Official Python SDK for the Vego IoT Engine — async REST + WebSocket client with typed canonical models for Omni, TBIT, and future vendors."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary" }
+authors = [
+    { name = "Vego Group", email = "engineering@vego.sa" },
+]
+keywords = [
+    "vego",
+    "iot",
+    "mqtt",
+    "scooter",
+    "ebike",
+    "omni",
+    "tbit",
+    "fleet",
+    "telematics",
+    "sdk",
+    "asyncio",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: Other/Proprietary License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Framework :: AsyncIO",
+]
+dependencies = [
+    "httpx>=0.27",
+    "websockets>=12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "respx>=0.21",
+    "build>=1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/mahmoudps/vego-sdks"
+Source = "https://github.com/mahmoudps/vego-sdks/tree/main/python"
+Issues = "https://github.com/mahmoudps/vego-sdks/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["vego_iot_sdk*"]
+
+[tool.setuptools.package-data]
+vego_iot_sdk = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = [
+    "error",
+    "ignore::DeprecationWarning",
+]

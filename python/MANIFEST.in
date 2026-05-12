@@ -1,0 +1,5 @@
+include README.md
+include LICENSE
+include pyproject.toml
+recursive-include src/vego_iot_sdk py.typed
+recursive-include src *.py

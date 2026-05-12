@@ -1,0 +1,165 @@
+# vego_iot
+
+Official Flutter / Dart SDK for the Vego IoT Engine — a typed REST + WebSocket client for fleet, telematics, and lock-management workflows.
+
+![pub](https://img.shields.io/pub/v/vego_iot)
+![license](https://img.shields.io/badge/license-proprietary-blue)
+![dart](https://img.shields.io/badge/dart-%E2%89%A53.0-0175c2)
+
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP, future plug-ins). Dart 3+, Flutter 3.10+. Two transitive deps: `http` and `web_socket_channel`.
+
+## Installation
+
+```yaml
+dependencies:
+  vego_iot: ^0.1.0
+```
+
+```bash
+flutter pub get
+```
+
+Early adopter / pre-pub.dev install — depend on the public SDK repo via git:
+
+```yaml
+dependencies:
+  vego_iot:
+    git:
+      url: https://github.com/mahmoudps/vego-sdks
+      path: flutter
+```
+
+## Quickstart
+
+```dart
+import 'package:vego_iot/vego_iot.dart';
+
+final vego = VegoClient(baseUrl: 'https://app.iot.vego.sa');
+await vego.auth.login('admin@vego.sa', const String.fromEnvironment('VEGO_PASSWORD'));
+
+final devices = await vego.devices.list(vendor: 'tbit');
+await vego.commands.dispatch(devices.first.id, Commands.unlock());
+
+final sub = vego.stream(const VegoStreamFilter(kinds: ['location', 'alarm']))
+    .listen((ev) => debugPrint('${ev.kind} on ${ev.deviceId}'));
+
+// later:
+await sub.cancel();
+vego.close();
+```
+
+## Authentication
+
+Two interchangeable credential shapes — both ride the same `Authorization: Bearer` header.
+
+```dart
+// Operator JWT — short-lived, exchanged at login.
+await vego.auth.login('admin@vego.sa', '…');
+
+// Long-lived API key (starts with `vego_iot_…`).
+final vego = VegoClient(
+  baseUrl: 'https://app.iot.vego.sa',
+  apiKey: 'vego_iot_…',
+);
+```
+
+For long-lived mobile sessions, pair with `flutter_secure_storage` to persist the token across app restarts. `vego.auth.logout()` clears the in-memory copy.
+
+## Resources
+
+| Resource | Description | Example |
+| -------- | ----------- | ------- |
+| `vego.auth` | Login flow and session inspection | `vego.auth.login(email, password)` |
+| `vego.devices` | Fleet inventory and per-device sessions | `vego.devices.list(vendor: 'tbit')` |
+| `vego.commands` | Dispatch canonical commands across vendors | `vego.commands.dispatch(id, Commands.unlock())` |
+| `vego.events` | Historical canonical-event query | `vego.events.query(kind: 'alarm')` |
+| `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog('tbit-tcp')` |
+| `vego.ota` | Firmware images + OTA jobs | `vego.ota.list()` |
+| `vego.simulators` | Headless device simulators (dev / staging) | `vego.simulators.spawn(...)` |
+| `vego.health` | Liveness + readiness probes | `vego.health.healthz()` |
+| `vego.status` | Subsystem + adapter status snapshot | `vego.status.get()` |
+| `vego.admin` | API keys, webhooks, service-control endpoints | `vego.admin.apiKeys.create(...)` |
+
+Endpoints not yet typed are reachable through the escape hatch `vego.request(method, path, query: …, body: …)`.
+
+## WebSocket streaming
+
+```dart
+final stream = vego.stream(const VegoStreamFilter(
+  kinds: ['location', 'alarm', 'heartbeat'],
+  deviceId: '8a3f1c20-…',          // optional
+  initialBackoff: Duration(seconds: 1),
+  maxAttempts: null,                 // null = reconnect forever
+));
+
+final sub = stream.listen((ev) {
+  // ev.kind, ev.deviceId, ev.rawJson, ev.lat, ev.lng, ev.alarmType, ...
+});
+
+await sub.cancel();
+```
+
+The stream auto-reconnects with exponential backoff (1 s doubling up to 30 s cap) and replays the subscription filter on every reconnect — flaky cellular connections stay healed without glue code.
+
+## Webhook signature verification
+
+If your Flutter app or server receives outbound webhook deliveries from the engine, the bundled timing-safe verifier handles the `X-Vego-Signature: t=…, v1=…` envelope:
+
+```dart
+import 'package:vego_iot/vego_iot.dart';
+
+try {
+  final event = await WebhookVerifier(secret: 'whsec_…').verify(
+    signatureHeader: request.headers.value('x-vego-signature') ?? '',
+    rawBody: await request.transform(utf8.decoder).join(),
+  );
+  // event['kind'], event['device_id'], …
+} on WebhookVerificationException catch (e) {
+  // e.code is 'missing' | 'stale' | 'bad_signature'
+  request.response.statusCode = 401;
+}
+```
+
+## Error handling
+
+Every non-2xx response throws `VegoException` carrying the HTTP status, the engine's `detail` string, and the parsed body:
+
+```dart
+try {
+  await vego.devices.get('does-not-exist');
+} on VegoException catch (e) {
+  debugPrint('${e.status}: ${e.detail}');
+}
+```
+
+## Retry + pagination helpers
+
+```dart
+import 'package:vego_iot/vego_iot.dart';
+
+final devices = await withRetry(
+  () => vego.devices.list(),
+  maxAttempts: 5,
+  baseMs: 500,
+  capMs: 30_000,
+);
+
+await for (final row in paginate(
+  (cursor) => vego.request('GET', '/api/v1/admin/audit',
+      query: {'cursor': cursor}),
+)) {
+  // ...
+}
+```
+
+## Compatibility
+
+| SDK version | Engine API version | Dart | Flutter |
+| ----------- | ------------------ | ---- | ------- |
+| `0.1.x`     | `/api/v1` (current) | `>=3.0.0 <4.0.0` | `>=3.10.0` |
+
+SDK and engine version in lockstep — minor-version bumps land in the same release.
+
+## License
+
+Proprietary — © Vego Group. Use within Vego products and licensed integrations.

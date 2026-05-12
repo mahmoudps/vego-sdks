@@ -1,0 +1,187 @@
+# vego/iot-sdk (PHP)
+
+Official PHP SDK for the Vego IoT Engine — a typed REST + WebSocket client for fleet, telematics, and lock-management workflows.
+
+![packagist](https://img.shields.io/packagist/v/vego/iot-sdk)
+![license](https://img.shields.io/badge/license-proprietary-blue)
+![php](https://img.shields.io/badge/php-%E2%89%A58.1-777bb4)
+
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP, future plug-ins). PHP 8.1+. Built on Guzzle for REST; WebSocket streaming uses the optional `ratchet/pawl` dependency.
+
+## Installation
+
+```bash
+composer require vego/iot-sdk
+```
+
+Optional — enable the streaming client:
+
+```bash
+composer require ratchet/pawl
+```
+
+Early adopter / pre-Packagist install — point Composer at the public SDK repo over VCS:
+
+```json
+{
+  "repositories": [
+    { "type": "vcs", "url": "https://github.com/mahmoudps/vego-sdks" }
+  ],
+  "require": {
+    "vego/iot-sdk": "dev-main"
+  }
+}
+```
+
+## Quickstart
+
+```php
+<?php
+use Vego\Iot\VegoClient;
+
+$vego = new VegoClient(['base_url' => 'https://app.iot.vego.sa']);
+$vego->auth()->login('admin@vego.sa', getenv('VEGO_PASSWORD'));
+
+$devices = $vego->devices()->list(['vendor' => 'tbit']);
+$vego->commands()->dispatch($devices[0]['id'], ['name' => 'unlock']);
+
+$alarms = $vego->events()->query([
+    'kind' => 'alarm',
+    'since' => '2026-05-01T00:00:00Z',
+    'limit' => 50,
+]);
+```
+
+## Authentication
+
+Two interchangeable credential shapes — the SDK passes either as `Authorization: Bearer <token>`.
+
+```php
+// Operator JWT — short-lived, exchanged at login.
+$vego->auth()->login('admin@vego.sa', $password);
+
+// Long-lived API key (starts with `vego_iot_…`).
+$vego = new VegoClient([
+    'base_url' => 'https://app.iot.vego.sa',
+    'api_key'  => getenv('VEGO_API_KEY'),
+]);
+```
+
+Call `$vego->auth()->logout()` to clear the in-memory token.
+
+## Resources
+
+| Resource | Description | Example |
+| -------- | ----------- | ------- |
+| `auth()` | Login flow and session inspection | `$vego->auth()->login($email, $pw)` |
+| `devices()` | Fleet inventory and per-device sessions | `$vego->devices()->list(['vendor' => 'tbit'])` |
+| `commands()` | Dispatch canonical commands across vendors | `$vego->commands()->unlock($id)` |
+| `events()` | Historical canonical-event query | `$vego->events()->query(['kind' => 'alarm'])` |
+| `vendors()` | Vendor adapters and per-adapter catalog | `$vego->vendors()->catalog('tbit-tcp')` |
+| `ota()` | Firmware images + OTA jobs | `$vego->ota()->list()` |
+| `simulators()` | Headless device simulators (dev / staging) | `$vego->simulators()->spawn([...])` |
+| `health()` | Liveness + readiness probes | `$vego->health()->healthz()` |
+| `status()` | Subsystem + adapter status snapshot | `$vego->status()->get()` |
+| `admin()` | API keys, webhooks, service-control endpoints | `$vego->admin()->apiKeys()->create(...)` |
+
+Endpoints not yet typed are reachable through the escape hatch:
+
+```php
+$rows = $vego->request('GET', '/api/v1/admin/audit', [
+    'query' => ['since' => '2026-05-01T00:00:00Z'],
+]);
+```
+
+## WebSocket streaming
+
+```php
+use Vego\Iot\{VegoClient, Stream};
+
+$vego = new VegoClient(['base_url' => 'https://app.iot.vego.sa']);
+$vego->auth()->login('admin@vego.sa', $password);
+
+$stream = new Stream($vego, [
+    'kinds' => ['location', 'alarm', 'command_ack'],
+    'backoff_ms' => 1_000,
+]);
+
+$stream->on(function (array $ev): void {
+    match ($ev['kind']) {
+        'location' => printf("[loc] %s -> %.5f, %.5f\n",
+                       $ev['device_id'], $ev['lat'], $ev['lng']),
+        'alarm'    => error_log("[alarm] {$ev['alarm_type']} on {$ev['device_id']}"),
+        default    => null,
+    };
+});
+
+pcntl_signal(SIGTERM, fn () => $stream->close());
+$stream->run();
+```
+
+The stream auto-reconnects with exponential backoff (1 s doubling up to 30 s cap) and replays the subscription filter on every reconnect.
+
+## Webhook signature verification
+
+The engine signs outbound webhook deliveries with HMAC-SHA256 over a timestamped envelope. The bundled verifier is timing-safe:
+
+```php
+use Vego\Iot\Helpers\Webhook;
+use Vego\IoT\Lib\WebhookVerifier;
+
+$verifier = new WebhookVerifier(getenv('VEGO_WEBHOOK_SECRET'));
+try {
+    $event = $verifier->verify(
+        signatureHeader: $_SERVER['HTTP_X_VEGO_SIGNATURE'] ?? '',
+        rawBody: file_get_contents('php://input'),
+    );
+    // $event['kind'], $event['device_id'], …
+} catch (\Vego\Iot\Helpers\Webhook\VerificationException $e) {
+    http_response_code(401);
+    error_log("webhook verify failed: {$e->code}");
+}
+```
+
+## Error handling
+
+Every non-2xx response raises `VegoException` carrying the HTTP status, the engine's `detail` string, and the decoded body:
+
+```php
+use Vego\Iot\VegoException;
+
+try {
+    $vego->devices()->get('does-not-exist');
+} catch (VegoException $e) {
+    error_log("API error {$e->status}: {$e->detail}");
+}
+```
+
+## Retry + pagination helpers
+
+```php
+use Vego\Iot\Helpers\Retry;
+use Vego\Iot\Helpers\Paginate;
+
+$devices = Retry::withRetry(fn () => $vego->devices()->list(), [
+    'max_attempts' => 5,
+    'base_ms' => 500,
+    'cap_ms' => 30_000,
+]);
+
+foreach (Paginate::paginate(fn (?string $cursor) =>
+    $vego->request('GET', '/api/v1/admin/audit', ['query' => ['cursor' => $cursor]])
+) as $row) {
+    // ...
+}
+```
+
+## Compatibility
+
+| SDK version | Engine API version | PHP | Composer |
+| ----------- | ------------------ | --- | -------- |
+| `0.1.x`     | `/api/v1` (current) | `^8.1` | `^2.0` |
+
+SDK and engine version in lockstep — minor-version bumps land in the same release.
+
+## License
+
+Proprietary — © Vego Group. Use within Vego products and licensed integrations.
