@@ -24,7 +24,7 @@ Early adopter / pre-Packagist install — pin the public SDK repo tag and
 point Composer at the checked-out package path:
 
 ```bash
-git clone --branch sdks-v0.1.1 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.1.2 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json

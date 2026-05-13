@@ -15,7 +15,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "vego/iot-sdk": "0.1.1"
+                    "vego/iot-sdk": "0.1.2"
                 }
             }
         }

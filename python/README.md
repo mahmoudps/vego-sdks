@@ -14,7 +14,7 @@ pip install vego-iot-sdk
 Pre-publish source install from the public SDK repo:
 
 ```bash
-pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.1#subdirectory=python"
+pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.2#subdirectory=python"
 ```
 
 Requires Python 3.10 or newer. The only runtime dependencies are

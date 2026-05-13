@@ -20,7 +20,7 @@ The service provider auto-registers via Laravel's package discovery — no manua
 Verified pre-launch install from a local SDK checkout:
 
 ```bash
-git clone --branch sdks-v0.1.1 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.1.2 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json
