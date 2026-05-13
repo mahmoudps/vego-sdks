@@ -11,6 +11,12 @@ loops.
 pip install vego-iot-sdk
 ```
 
+Pre-publish source install from the public SDK repo:
+
+```bash
+pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.1#subdirectory=python"
+```
+
 Requires Python 3.10 or newer. The only runtime dependencies are
 [`httpx`](https://www.python-httpx.org/) and
 [`websockets`](https://websockets.readthedocs.io/).
@@ -53,13 +59,14 @@ client = VegoClient(base_url=BASE_URL)
 await client.auth.login("admin@example.com", "...")
 ```
 
-The credentials ride every REST request as `Authorization: Bearer ...`
-and pass to the WebSocket as a `?token=...` query parameter.
+The credentials ride every REST request as `Authorization: Bearer ...`.
+The live event stream uses the same bearer credential in the WebSocket
+handshake header; the SDK never places tokens in the WebSocket URL.
 
 ## REST resources
 
-Every documented endpoint is exposed under a typed resource module
-attached to the client:
+Stable integration and operator-panel domains are exposed under typed
+resource modules attached to the client:
 
 | Resource | Description |
 | -------- | ----------- |
@@ -81,10 +88,13 @@ attached to the client:
 | `client.products`       | Read-only product catalogue |
 | `client.reports`        | JSON + CSV reports |
 | `client.maintenance`    | Maintenance task ledger |
-| `client.geofences`      | GeoJSON fence catalogue |
+| `client.geofences`      | GeoJSON fence catalogue, live status, simulation |
 | `client.admin`          | API keys, webhook endpoints, service ops |
 
-Anything not yet wrapped is reachable through the low-level helper:
+Operational endpoints that stay intentionally low-level (bulk device
+actions, notification preferences, simulator scenario authoring,
+webhook test/replay, API-key purge, canonical enum introspection) are
+reachable through the low-level helper:
 
 ```python
 raw = await client.request("GET", "/api/v1/admin/audit",
@@ -119,9 +129,10 @@ async for ev in client.stream(kinds=["location", "heartbeat", "alarm"]):
         print("ALARM", ev["alarm_type"])
 ```
 
-The stream reconnects with exponential backoff if the socket drops, and
-replays the subscription filter on every reconnect so no events are
-lost as long as the network recovers within ~30 seconds.
+The stream reconnects with exponential backoff if the socket drops and
+replays the subscription filter on every reconnect. For strict gap
+recovery, persist the last seen event timestamp/id in your app and query
+`client.events.query(...)` after reconnect.
 
 ## Webhook signature verification
 

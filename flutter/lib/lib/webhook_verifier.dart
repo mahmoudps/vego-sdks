@@ -82,7 +82,7 @@ class WebhookVerifier {
         // Token without a key=value separator → header is malformed.
         return VerifyResult.fail('malformed');
       }
-      final key = part.substring(0, eq).trim();
+      final key = part.substring(0, eq).trim().toLowerCase();
       final value = part.substring(eq + 1).trim();
       if (key == 't') {
         if (tsRaw != null) return VerifyResult.fail('malformed');

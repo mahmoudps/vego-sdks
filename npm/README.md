@@ -21,8 +21,12 @@ pnpm add @vego/iot-sdk
 Early adopter / pre-publish install — fetch directly from the public SDK repo:
 
 ```bash
-npm install https://github.com/mahmoudps/vego-sdks/archive/refs/heads/main.tar.gz
+npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.1.tar.gz
 ```
+
+Pin release tags for production. Current release metadata is in
+[`../VERSION`](../VERSION) and [`../sdk-manifest.json`](../sdk-manifest.json)
+in the public SDK repo.
 
 ## Quickstart
 
@@ -54,7 +58,10 @@ const vego = new VegoClient({
 });
 ```
 
-The cached token is reused on every REST request and embedded into the WebSocket URL. Call `vego.auth.logout()` to clear it locally.
+The cached token is reused on every REST request. Programmatic
+WebSocket clients send it as `Authorization: Bearer <token>` during the
+handshake; the SDK never places credentials in the WebSocket URL. Call
+`vego.auth.logout()` to clear it locally.
 
 ## Resources
 
@@ -65,7 +72,17 @@ The cached token is reused on every REST request and embedded into the WebSocket
 | `vego.commands` | Dispatch canonical commands across vendors | `vego.commands.dispatch(id, { name: "unlock" })` |
 | `vego.events` | Historical canonical-event query | `vego.events.query({ kind: "alarm" })` |
 | `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog("tbit-tcp")` |
+| `vego.products` | Product catalogue + docs | `vego.products.get("m131-scooter")` |
+| `vego.geofences` | Shapes, live status, rule simulation | `vego.geofences.statusFor(id)` |
 | `vego.ota` | Firmware images + OTA jobs | `vego.ota.upload({ vendor, hardwareType, version, file })` |
+| `vego.otaCampaigns` | Wave rollout orchestration | `vego.otaCampaigns.start(id)` |
+| `vego.maintenance` | Maintenance task ledger | `vego.maintenance.close(id)` |
+| `vego.notifications` | Feed, ack, dismiss, unacked view | `vego.notifications.unacked()` |
+| `vego.reports` | JSON and CSV report runs | `vego.reports.runJson("device-health")` |
+| `vego.operators` | Operator invite / role management | `vego.operators.invite({...})` |
+| `vego.tenants` | Tenant quotas and usage | `vego.tenants.patch(slug, patch)` |
+| `vego.me` | Caller profile, audit, export/delete | `vego.me.dataExport()` |
+| `vego.audit` | Admin-wide audit log | `vego.audit.list({ limit: 100 })` |
 | `vego.simulators` | Headless device simulators (dev / staging) | `vego.simulators.spawn({ vendor, count })` |
 | `vego.health` | Liveness + readiness probes | `vego.health.healthz()` |
 | `vego.status` | Subsystem + adapter status snapshot | `vego.status.get()` |
@@ -73,7 +90,10 @@ The cached token is reused on every REST request and embedded into the WebSocket
 | `vego.admin.webhooks` | Outbound webhook records + delivery log | `vego.admin.webhooks.create({ url, event_filter })` |
 | `vego.admin.services` | Service-control endpoints (MQTT, plugins, cache) | `vego.admin.services.pluginsReload()` |
 
-Endpoints not yet typed are reachable through the escape hatch:
+Operational endpoints that stay intentionally low-level (bulk device
+actions, notification preferences, simulator scenario authoring,
+webhook test/replay, API-key purge, canonical enum introspection) are
+reachable through the escape hatch:
 
 ```ts
 const rows = await vego.request<MyShape>("GET", "/api/v1/admin/audit", {
@@ -102,7 +122,10 @@ for await (const ev of stream) {
 stream.close();
 ```
 
-The stream auto-reconnects with exponential backoff and replays the subscription filter on every reconnect. Buffered events survive a sub-30-second outage.
+The stream auto-reconnects with exponential backoff and replays the
+subscription filter on every reconnect. For strict gap recovery, persist
+the last seen event timestamp/id in your app and query
+`vego.events.query(...)` after reconnect.
 
 For Node < 22 (no global `WebSocket`), inject an implementation:
 
@@ -114,6 +137,10 @@ npm install ws
 import { WebSocket } from "ws";
 const stream = vego.stream({ WebSocketImpl: WebSocket as never });
 ```
+
+Browser note: browsers cannot set arbitrary WebSocket headers. Use the
+same-origin SPA session cookie for browser streams, or route API-key
+streams through a backend service.
 
 ## Webhook signature verification
 

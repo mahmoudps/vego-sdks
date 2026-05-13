@@ -284,3 +284,48 @@ async def test_health_healthz(base_url: str) -> None:
     async with VegoClient(base_url=base_url, token="jwt") as client:
         out = await client.health.healthz()
     assert out == {"status": "ok"}
+
+
+@respx.mock
+async def test_geofences_cover_status_and_simulate(base_url: str) -> None:
+    geofence_id = "0190e000-0000-7000-8000-0000000000aa"
+    routes = {
+        "list": respx.get(f"{base_url}/api/v1/geofences").mock(
+            return_value=httpx.Response(200, json={"data": [{"id": geofence_id}]})
+        ),
+        "get": respx.get(f"{base_url}/api/v1/geofences/{geofence_id}").mock(
+            return_value=httpx.Response(200, json={"id": geofence_id})
+        ),
+        "status": respx.get(f"{base_url}/api/v1/geofences/status").mock(
+            return_value=httpx.Response(200, json=[])
+        ),
+        "status_for": respx.get(f"{base_url}/api/v1/geofences/{geofence_id}/status").mock(
+            return_value=httpx.Response(200, json=[])
+        ),
+        "simulate": respx.post(f"{base_url}/api/v1/geofences/{geofence_id}/simulate").mock(
+            return_value=httpx.Response(200, json={"inside": True, "matched_rules": []})
+        ),
+        "update": respx.patch(f"{base_url}/api/v1/geofences/{geofence_id}").mock(
+            return_value=httpx.Response(200, json={"id": geofence_id})
+        ),
+        "delete": respx.delete(f"{base_url}/api/v1/geofences/{geofence_id}").mock(
+            return_value=httpx.Response(200, json={"status": "deleted"})
+        ),
+    }
+
+    async with VegoClient(base_url=base_url, token="jwt") as client:
+        assert await client.geofences.list() == [{"id": geofence_id}]
+        await client.geofences.get(geofence_id)
+        await client.geofences.status()
+        await client.geofences.status_for(geofence_id)
+        await client.geofences.simulate(geofence_id, {"lat": 24.7, "lng": 46.6})
+        await client.geofences.update(
+            geofence_id,
+            {"name": "zone", "polygon": {}},
+            if_match='"abc"',
+        )
+        await client.geofences.delete(geofence_id, if_match='"abc"')
+
+    assert all(route.called for route in routes.values())
+    assert routes["update"].calls[0].request.headers["if-match"] == '"abc"'
+    assert routes["delete"].calls[0].request.headers["if-match"] == '"abc"'

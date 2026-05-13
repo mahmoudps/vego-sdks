@@ -68,7 +68,7 @@ export function verifyWebhookSignature(opts: VerifyOptions): VerifyResult {
       // Tokens without a key=value separator are malformed.
       return { valid: false, reason: "malformed" };
     }
-    const key = trimmed.slice(0, eq).trim();
+    const key = trimmed.slice(0, eq).trim().toLowerCase();
     const value = trimmed.slice(eq + 1).trim();
     if (key === "t") {
       if (tsRaw !== undefined) {

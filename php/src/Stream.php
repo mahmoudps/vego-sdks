@@ -6,6 +6,7 @@ namespace Vego\Iot;
 
 use Ratchet\Client\Connector as PawlConnector;
 use React\EventLoop\Loop;
+use React\Socket\Connector as ReactConnector;
 
 /**
  * WebSocket event stream — auto-reconnects with exponential backoff and
@@ -28,12 +29,12 @@ final class Stream
 {
     /** @var list<callable(array<string,mixed>):void> */
     private array $listeners = [];
-    /** @var array{kinds?:list<string>, device_id?:string, max_attempts?:int, backoff_ms?:int} */
+    /** @var array{kinds?:list<string>, device_id?:string, max_attempts?:int, backoff_ms?:int, dns?:string} */
     private array $opts;
     private int $attempt = 0;
     private bool $closed = false;
 
-    /** @param array{kinds?:list<string>, device_id?:string, max_attempts?:int, backoff_ms?:int} $opts */
+    /** @param array{kinds?:list<string>, device_id?:string, max_attempts?:int, backoff_ms?:int, dns?:string} $opts */
     public function __construct(
         private readonly VegoClient $client,
         array $opts = [],
@@ -73,14 +74,26 @@ final class Stream
             return;
         }
         $this->attempt++;
-        $connector = new PawlConnector(Loop::get());
+        $socketOptions = ['timeout' => 20];
+        if (!empty($this->opts['dns'])) {
+            $socketOptions['dns'] = (string) $this->opts['dns'];
+        }
+        $connector = new PawlConnector(
+            Loop::get(),
+            new ReactConnector($socketOptions, Loop::get()),
+        );
         $url = $this->buildUrl();
-        $connector($url)->then(
+        $connector($url, [], [
+            'Authorization' => 'Bearer ' . $this->client->token(),
+        ])->then(
             function ($conn) {
                 $this->attempt = 0;
                 $conn->on('message', function ($msg) {
                     $payload = json_decode((string) $msg, true);
                     if (!is_array($payload)) {
+                        return;
+                    }
+                    if (!$this->matchesFilter($payload)) {
                         return;
                     }
                     foreach ($this->listeners as $l) {
@@ -115,11 +128,24 @@ final class Stream
     private function buildUrl(): string
     {
         $wsBase = preg_replace('#^http#', 'ws', $this->client->baseUrl);
+        $kinds = $this->opts['kinds'] ?? [];
         $qs = http_build_query(array_filter([
-            'token' => $this->client->token(),
-            'kinds' => isset($this->opts['kinds']) ? implode(',', $this->opts['kinds']) : null,
-            'device_id' => $this->opts['device_id'] ?? null,
+            'subscribe' => count($kinds) === 1 ? $kinds[0] : null,
         ], fn ($v) => $v !== null));
-        return $wsBase . '/ws?' . $qs;
+        return $wsBase . '/ws' . ($qs !== '' ? '?' . $qs : '');
+    }
+
+    /** @param array<string,mixed> $payload */
+    private function matchesFilter(array $payload): bool
+    {
+        $kinds = $this->opts['kinds'] ?? [];
+        if ($kinds !== [] && !in_array((string) ($payload['kind'] ?? ''), $kinds, true)) {
+            return false;
+        }
+        if (!empty($this->opts['device_id'])
+            && (string) ($payload['device_id'] ?? '') !== (string) $this->opts['device_id']) {
+            return false;
+        }
+        return true;
     }
 }

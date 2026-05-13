@@ -62,9 +62,19 @@ final class VegoClient
     public function vendors(): Resources\VendorsResource { return new Resources\VendorsResource($this); }
     public function health(): Resources\HealthResource { return new Resources\HealthResource($this); }
     public function ota(): Resources\OtaResource { return new Resources\OtaResource($this); }
+    public function otaCampaigns(): Resources\OtaCampaigns { return new Resources\OtaCampaigns($this); }
     public function simulators(): Resources\SimulatorsResource { return new Resources\SimulatorsResource($this); }
     public function status(): Resources\StatusResource { return new Resources\StatusResource($this); }
     public function admin(): Resources\AdminResource { return new Resources\AdminResource($this); }
+    public function audit(): Resources\Audit { return new Resources\Audit($this); }
+    public function geofences(): Resources\Geofences { return new Resources\Geofences($this); }
+    public function maintenance(): Resources\Maintenance { return new Resources\Maintenance($this); }
+    public function me(): Resources\Me { return new Resources\Me($this); }
+    public function notifications(): Resources\Notifications { return new Resources\Notifications($this); }
+    public function operators(): Resources\Operators { return new Resources\Operators($this); }
+    public function products(): Resources\Products { return new Resources\Products($this); }
+    public function reports(): Resources\Reports { return new Resources\Reports($this); }
+    public function tenants(): Resources\Tenants { return new Resources\Tenants($this); }
 
     /**
      * Low-level request helper — escape hatch for endpoints the SDK hasn't

@@ -7,7 +7,7 @@ namespace Vego\Iot\Laravel\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Vego\IoT\Lib\WebhookVerifier;
+use Vego\Iot\Lib\WebhookVerifier;
 
 /**
  * Verifies the inbound `X-Vego-Signature` header against the raw request

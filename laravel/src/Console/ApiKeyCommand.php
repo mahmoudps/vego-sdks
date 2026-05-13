@@ -41,7 +41,7 @@ final class ApiKeyCommand extends Command
                 'revoke' => $this->revokeKey($vego),
                 'scopes' => $this->listScopes($vego),
                 'roles'  => $this->listRoles($vego),
-                default  => $this->fail('action must be one of: list, create, revoke, scopes, roles'),
+                default  => $this->invalidAction('action must be one of: list, create, revoke, scopes, roles'),
             };
         } catch (VegoException $e) {
             $this->error("Vego API error {$e->status}: {$e->detail}");
@@ -137,7 +137,7 @@ final class ApiKeyCommand extends Command
         return self::SUCCESS;
     }
 
-    private function fail(string $msg): int
+    private function invalidAction(string $msg): int
     {
         $this->error($msg);
         return self::FAILURE;

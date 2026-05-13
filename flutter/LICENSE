@@ -1,0 +1,44 @@
+Vego Group Proprietary License
+================================
+
+Copyright (c) Vego Group. All rights reserved.
+
+This software and its accompanying source code are proprietary works
+distributed by Vego Group. By installing, accessing, or using this
+package you agree to the terms below.
+
+Grant of use
+------------
+Subject to the terms of a separate commercial agreement with Vego Group,
+the licensee is granted a non-exclusive, non-transferable, revocable
+license to install and use this package to interact with the Vego IoT
+Engine.
+
+Restrictions
+------------
+Without prior written permission from Vego Group, the licensee shall not:
+
+  * redistribute, sublicense, sell, lease, or otherwise transfer this
+    package or any derivative of it;
+  * publish modified or unmodified copies of the source code to any
+    public registry, repository, or mirror;
+  * remove, obscure, or alter any copyright notice, trademark, or
+    attribution included in the package.
+
+Reverse engineering for interoperability is permitted only to the extent
+required by applicable law.
+
+No warranty
+-----------
+This package is provided "AS IS", without warranty of any kind, express
+or implied, including but not limited to the warranties of
+merchantability, fitness for a particular purpose and noninfringement.
+In no event shall Vego Group be liable for any claim, damages, or other
+liability, whether in an action of contract, tort, or otherwise, arising
+from, out of, or in connection with the package or the use or other
+dealings in the package.
+
+Contact
+-------
+Questions about this license, or requests for redistribution rights,
+should be directed to engineering@vego.sa.

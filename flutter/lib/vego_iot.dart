@@ -14,3 +14,16 @@ library vego_iot;
 export 'src/client.dart' show VegoClient, VegoException;
 export 'src/models.dart';
 export 'src/ws.dart' show VegoStreamFilter;
+export 'resources/audit.dart' show AuditResource;
+export 'resources/geofences.dart' show GeofencesResource;
+export 'resources/maintenance.dart' show MaintenanceResource;
+export 'resources/me.dart' show MeResource;
+export 'resources/notifications.dart' show NotificationsResource;
+export 'resources/operators.dart' show OperatorsResource;
+export 'resources/ota_campaigns.dart' show OtaCampaignsResource;
+export 'resources/products.dart' show ProductsResource;
+export 'resources/reports.dart' show ReportsResource;
+export 'resources/tenants.dart' show TenantsResource;
+export 'helpers/webhook.dart'
+    show verifyWebhook, WebhookVerificationCode, WebhookVerificationException;
+export 'lib/webhook_verifier.dart' show VerifyResult, WebhookVerifier;

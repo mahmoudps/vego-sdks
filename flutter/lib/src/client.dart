@@ -12,6 +12,16 @@ import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 
+import '../resources/audit.dart' as audit_resource;
+import '../resources/geofences.dart' as geofences_resource;
+import '../resources/maintenance.dart' as maintenance_resource;
+import '../resources/me.dart' as me_resource;
+import '../resources/notifications.dart' as notifications_resource;
+import '../resources/operators.dart' as operators_resource;
+import '../resources/ota_campaigns.dart' as ota_campaigns_resource;
+import '../resources/products.dart' as products_resource;
+import '../resources/reports.dart' as reports_resource;
+import '../resources/tenants.dart' as tenants_resource;
 import 'models.dart';
 import 'ws.dart';
 
@@ -64,9 +74,28 @@ class VegoClient {
   late final VendorsResource vendors = VendorsResource(this);
   late final HealthResource health = HealthResource(this);
   late final OtaResource ota = OtaResource(this);
+  late final ota_campaigns_resource.OtaCampaignsResource otaCampaigns =
+      ota_campaigns_resource.OtaCampaignsResource(this);
   late final SimulatorsResource simulators = SimulatorsResource(this);
   late final StatusResource status = StatusResource(this);
   late final AdminResource admin = AdminResource(this);
+  late final audit_resource.AuditResource audit =
+      audit_resource.AuditResource(this);
+  late final geofences_resource.GeofencesResource geofences =
+      geofences_resource.GeofencesResource(this);
+  late final maintenance_resource.MaintenanceResource maintenance =
+      maintenance_resource.MaintenanceResource(this);
+  late final me_resource.MeResource me = me_resource.MeResource(this);
+  late final notifications_resource.NotificationsResource notifications =
+      notifications_resource.NotificationsResource(this);
+  late final operators_resource.OperatorsResource operators =
+      operators_resource.OperatorsResource(this);
+  late final products_resource.ProductsResource products =
+      products_resource.ProductsResource(this);
+  late final reports_resource.ReportsResource reports =
+      reports_resource.ReportsResource(this);
+  late final tenants_resource.TenantsResource tenants =
+      tenants_resource.TenantsResource(this);
 
   /// Live event stream — auto-reconnecting WebSocket. Pass an optional
   /// [VegoStreamFilter] to receive only matching events.

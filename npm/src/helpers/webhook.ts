@@ -72,7 +72,7 @@ export async function verifyWebhook(
   for (const part of parts) {
     const eq = part.indexOf("=");
     if (eq < 0) continue;
-    const k = part.slice(0, eq).trim();
+    const k = part.slice(0, eq).trim().toLowerCase();
     const v = part.slice(eq + 1).trim();
     if (k === "t") ts = Number.parseInt(v, 10);
     else if (k === "v1") provided = v.toLowerCase();
@@ -154,17 +154,23 @@ function utf8Encode(s: string): Uint8Array {
   return new TextEncoder().encode(s);
 }
 
+function arrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 async function hmacSha256Hex(secret: string, message: string): Promise<string> {
   const subtle = (globalThis as any).crypto?.subtle as SubtleCrypto | undefined;
   if (subtle) {
     const key = await subtle.importKey(
       "raw",
-      utf8Encode(secret),
+      arrayBuffer(utf8Encode(secret)),
       { name: "HMAC", hash: "SHA-256" },
       false,
       ["sign"],
     );
-    const mac = await subtle.sign("HMAC", key, utf8Encode(message));
+    const mac = await subtle.sign("HMAC", key, arrayBuffer(utf8Encode(message)));
     return bytesToHex(new Uint8Array(mac));
   }
   // Node fallback (no Web Crypto, e.g. older Node or sandboxed runtime).

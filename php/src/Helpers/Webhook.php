@@ -55,7 +55,7 @@ final class Webhook
                 continue;
             }
             [$k, $v] = explode('=', $part, 2);
-            $k = trim($k);
+            $k = strtolower(trim($k));
             $v = trim($v);
             if ($k === 't') {
                 $ts = filter_var($v, FILTER_VALIDATE_INT);
@@ -132,14 +132,14 @@ final class Webhook
 }
 
 /**
- * Raised when a webhook signature fails verification. The `code` is one
+ * Raised when a webhook signature fails verification. The `reason` is one
  * of: `missing`, `stale`, `bad_signature` — same vocabulary the TS SDK
  * uses, so docs / runbooks can refer to one set of error names.
  */
 final class WebhookVerificationException extends \RuntimeException
 {
     public function __construct(
-        public readonly string $code,
+        public readonly string $reason,
         string $message,
     ) {
         parent::__construct($message);

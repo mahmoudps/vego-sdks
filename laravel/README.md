@@ -17,17 +17,28 @@ php artisan vendor:publish --tag=vego-iot-config
 
 The service provider auto-registers via Laravel's package discovery — no manual `config/app.php` edits needed.
 
-Early adopter / pre-Packagist install — point Composer at the public SDK repo over VCS (the `vego/iot-sdk` dep resolves from the same repo):
+Verified pre-launch install from a local SDK checkout:
+
+```bash
+git clone --branch sdks-v0.1.1 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+```
 
 ```json
 {
   "repositories": [
-    { "type": "vcs", "url": "https://github.com/mahmoudps/vego-sdks" }
+    { "type": "path", "url": "../vego-sdks/php" },
+    { "type": "path", "url": "../vego-sdks/laravel" }
   ],
   "require": {
-    "vego/iot-laravel": "dev-main"
+    "vego/iot-sdk": "*",
+    "vego/iot-laravel": "*"
   }
 }
+```
+
+```bash
+composer update vego/iot-sdk vego/iot-laravel
+php artisan vendor:publish --tag=vego-iot-config
 ```
 
 Then configure `.env`:
@@ -102,7 +113,17 @@ The facade re-exports every PHP SDK resource — see [`vego/iot-sdk`](../php) fo
 | `Vego::commands()` | Dispatch canonical commands across vendors | `Vego::commands()->unlock($id)` |
 | `Vego::events()` | Historical canonical-event query | `Vego::events()->query(['kind' => 'alarm'])` |
 | `Vego::vendors()` | Vendor adapters and per-adapter catalog | `Vego::vendors()->catalog('tbit-tcp')` |
+| `Vego::products()` | Product catalogue + docs | `Vego::products()->get('m131-scooter')` |
+| `Vego::geofences()` | Shapes, live status, rule simulation | `Vego::geofences()->statusFor($id)` |
 | `Vego::ota()` | Firmware images + OTA jobs | `Vego::ota()->list()` |
+| `Vego::otaCampaigns()` | Wave rollout orchestration | `Vego::otaCampaigns()->start($id)` |
+| `Vego::maintenance()` | Maintenance task ledger | `Vego::maintenance()->close($id)` |
+| `Vego::notifications()` | Feed, ack, dismiss, unacked view | `Vego::notifications()->unacked()` |
+| `Vego::reports()` | JSON and CSV report runs | `Vego::reports()->runJson('device-health')` |
+| `Vego::operators()` | Operator invite / role management | `Vego::operators()->invite([...])` |
+| `Vego::tenants()` | Tenant quotas and usage | `Vego::tenants()->patch($slug, $patch)` |
+| `Vego::me()` | Caller profile, audit, export/delete | `Vego::me()->dataExport()` |
+| `Vego::audit()` | Admin-wide audit log | `Vego::audit()->list(['limit' => 100])` |
 | `Vego::simulators()` | Headless device simulators (dev / staging) | `Vego::simulators()->spawn(...)` |
 | `Vego::admin()` | API keys, webhooks, service-control endpoints | `Vego::admin()->apiKeys()->create(...)` |
 
@@ -118,6 +139,7 @@ php artisan vego:dispatch 8a3f-… lock --transport=tcp
 # Stream events into Laravel — fires `vego.iot.<kind>` events
 php artisan vego:listen
 php artisan vego:listen --kinds=location,alarm --device=8a3f-…
+php artisan vego:listen --dns=1.1.1.1
 
 # Mint / inspect API keys
 php artisan vego:api-key create --name=mobile-app --role=read-only
@@ -131,6 +153,8 @@ Exit codes are non-zero on any 4xx/5xx so the commands slot cleanly into shell p
 ## WebSocket streaming → Laravel events + broadcasting
 
 Every frame received by `vego:listen` fires a Laravel event named `vego.iot.<kind>`:
+
+`vego:listen` sends the configured JWT/API key in the WebSocket `Authorization: Bearer` header. It never appends credentials to the URL. On Windows hosts where ReactPHP cannot discover system DNS, set `VEGO_IOT_WS_DNS` or pass `--dns=<resolver-ip>`.
 
 ```php
 Event::listen('vego.iot.alarm', function (array $ev) {
@@ -153,19 +177,15 @@ Echo.channel('vego.events').listen('.vego.iot.location', (ev) => {
 
 ## Webhook signature verification
 
-The engine signs outbound webhook deliveries with HMAC-SHA256. Verify incoming requests in a controller:
+The engine signs outbound webhook deliveries with HMAC-SHA256. When
+`VEGO_IOT_WEBHOOK_SECRET` is configured, the package registers the
+configured webhook route and prepends signature verification middleware.
+Successful deliveries dispatch Laravel events for application listeners:
 
 ```php
-use Vego\IoT\Lib\WebhookVerifier;
-
-public function webhook(Request $req, WebhookVerifier $verifier)
-{
-    $event = $verifier->verify(
-        signatureHeader: $req->header('X-Vego-Signature') ?? '',
-        rawBody: $req->getContent(),
-    );
-    // dispatch a queued job, mutate state, etc.
-}
+Event::listen('vego.iot.command_ack', function (array $ev) {
+    CommandAckJob::dispatch($ev);
+});
 ```
 
 ## Error handling

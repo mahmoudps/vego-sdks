@@ -61,6 +61,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | WebSocket stream transport
+    |--------------------------------------------------------------------------
+    | Optional DNS resolver IP for ReactPHP/Pawl. Leave null on Linux/macOS.
+    | On Windows hosts where system DNS discovery is unavailable, set this to
+    | a trusted resolver such as your internal DNS or 1.1.1.1.
+    */
+    'stream' => [
+        'dns' => env('VEGO_IOT_WS_DNS'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Inbound webhook receiver
     |--------------------------------------------------------------------------
     | The engine signs outbound webhooks with HMAC-SHA256 over the body and

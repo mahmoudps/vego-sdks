@@ -4,7 +4,7 @@
 
 declare(strict_types=1);
 
-namespace Vego\IoT\Lib;
+namespace Vego\Iot\Lib;
 
 /**
  * Result of a webhook signature verification. Pure data, no exceptions:
@@ -94,7 +94,7 @@ final class WebhookVerifier
                 // Tokens with no key=value form make the whole header malformed.
                 return VerifyResult::fail('malformed');
             }
-            $key = trim(substr($trimmed, 0, $eq));
+            $key = strtolower(trim(substr($trimmed, 0, $eq)));
             $value = trim(substr($trimmed, $eq + 1));
             if ($key === 't') {
                 if ($tsRaw !== null) {

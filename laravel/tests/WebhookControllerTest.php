@@ -45,10 +45,10 @@ final class WebhookControllerTest extends TestCase
         $body = json_encode($payload, JSON_THROW_ON_ERROR);
         $header = $this->sign($body);
 
-        $response = $this->withHeader('X-Vego-Signature', $header)
-            ->call('POST', '/vego/webhook', [], [], [], [
-                'CONTENT_TYPE' => 'application/json',
-            ], $body);
+        $response = $this->call('POST', '/vego/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_VEGO_SIGNATURE' => $header,
+        ], $body);
 
         $response->assertNoContent();
 
@@ -67,9 +67,9 @@ final class WebhookControllerTest extends TestCase
         $payload = ['kind' => 'alarm.triggered', 'alarm_id' => 'a1'];
         $body = json_encode($payload, JSON_THROW_ON_ERROR);
 
-        $this->withHeader('X-Vego-Signature', $this->sign($body))
-            ->call('POST', '/vego/webhook', [], [], [], [
+        $this->call('POST', '/vego/webhook', [], [], [], [
                 'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_VEGO_SIGNATURE' => $this->sign($body),
             ], $body)
             ->assertNoContent();
 
@@ -84,9 +84,9 @@ final class WebhookControllerTest extends TestCase
         $body = json_encode(['kind' => 'device.online']);
         $bad = 't=' . time() . ', v1=' . str_repeat('0', 64);
 
-        $this->withHeader('X-Vego-Signature', $bad)
-            ->call('POST', '/vego/webhook', [], [], [], [
+        $this->call('POST', '/vego/webhook', [], [], [], [
                 'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_VEGO_SIGNATURE' => $bad,
             ], $body)
             ->assertStatus(401);
 
@@ -104,9 +104,9 @@ final class WebhookControllerTest extends TestCase
     public function test_malformed_body_after_valid_signature_returns_400(): void
     {
         $body = 'not-json';
-        $this->withHeader('X-Vego-Signature', $this->sign($body))
-            ->call('POST', '/vego/webhook', [], [], [], [
+        $this->call('POST', '/vego/webhook', [], [], [], [
                 'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_VEGO_SIGNATURE' => $this->sign($body),
             ], $body)
             ->assertStatus(400);
     }
@@ -115,9 +115,9 @@ final class WebhookControllerTest extends TestCase
     {
         // Body must be empty AND signature must verify over the same empty
         // body, otherwise the middleware rejects first.
-        $this->withHeader('X-Vego-Signature', $this->sign(''))
-            ->call('POST', '/vego/webhook', [], [], [], [
+        $this->call('POST', '/vego/webhook', [], [], [], [
                 'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_VEGO_SIGNATURE' => $this->sign(''),
             ], '')
             ->assertStatus(400);
     }

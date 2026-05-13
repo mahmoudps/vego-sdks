@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Vego\IoT\Tests\Lib;
+namespace Vego\Iot\Tests\Lib;
 
 use PHPUnit\Framework\TestCase;
-use Vego\IoT\Lib\VerifyResult;
-use Vego\IoT\Lib\WebhookVerifier;
+use Vego\Iot\Lib\VerifyResult;
+use Vego\Iot\Lib\WebhookVerifier;
 
 /**
  * Covers RFC-VEGO-IOT-001 §14 — webhook signature verification.

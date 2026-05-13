@@ -29,6 +29,12 @@ export interface StreamOptions {
   onDisconnect?: (reason: string) => void;
 }
 
+type HeaderCapableWebSocketCtor = new (
+  url: string,
+  protocols?: string | string[],
+  options?: { headers?: Record<string, string> },
+) => WebSocket;
+
 export interface EventStream extends AsyncIterable<CanonicalEvent> {
   /** Close the stream — releases the WebSocket and resolves the iterator. */
   close(): void;
@@ -41,7 +47,7 @@ export function openStream(
   token: string,
   opts: StreamOptions = {},
 ): EventStream {
-  const url = buildWsUrl(baseUrl, token, opts);
+  const url = buildWsUrl(baseUrl, opts);
   const WSCtor = opts.WebSocketImpl
     ?? (globalThis as typeof globalThis & { WebSocket?: typeof WebSocket }).WebSocket;
   if (!WSCtor) {
@@ -60,7 +66,9 @@ export function openStream(
   const connect = () => {
     if (closed) return;
     attempt++;
-    ws = new WSCtor(url);
+    ws = new (WSCtor as HeaderCapableWebSocketCtor)(url, undefined, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     ws.onopen = () => {
       attempt = 0;
       opts.onConnect?.();
@@ -69,6 +77,7 @@ export function openStream(
       // The server sends one JSON object per frame.
       try {
         const ev = JSON.parse(typeof e.data === "string" ? e.data : new TextDecoder().decode(e.data as ArrayBuffer)) as CanonicalEvent;
+        if (!matchesLocalFilter(ev, opts)) return;
         if (resolveNext) {
           const r = resolveNext;
           resolveNext = null;
@@ -131,13 +140,22 @@ export function openStream(
   };
 }
 
-function buildWsUrl(baseUrl: string, token: string, opts: StreamOptions): string {
+function buildWsUrl(baseUrl: string, opts: StreamOptions): string {
   const wsBase = baseUrl.replace(/^http/, "ws").replace(/\/+$/, "");
   const url = new URL(wsBase + "/ws");
-  url.searchParams.set("token", token);
-  if (opts.device_id) url.searchParams.set("device_id", opts.device_id);
-  if (opts.kinds && opts.kinds.length) {
-    url.searchParams.set("kinds", opts.kinds.join(","));
+  if (opts.kinds && opts.kinds.length === 1) {
+    url.searchParams.set("subscribe", opts.kinds[0]);
   }
   return url.toString();
+}
+
+function matchesLocalFilter(ev: CanonicalEvent, opts: StreamOptions): boolean {
+  if (opts.kinds && opts.kinds.length && !opts.kinds.includes(ev.kind)) {
+    return false;
+  }
+  const deviceId = (ev as CanonicalEvent & { device_id?: string }).device_id;
+  if (opts.device_id && deviceId !== opts.device_id) {
+    return false;
+  }
+  return true;
 }

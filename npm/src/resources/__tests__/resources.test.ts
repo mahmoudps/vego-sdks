@@ -17,6 +17,7 @@ import { ProductsResource } from "../products.js";
 import { OtaCampaignsResource } from "../ota-campaigns.js";
 import { GeofencesResource } from "../geofences.js";
 import { AuditResource } from "../audit.js";
+import { VegoClient } from "../../client.js";
 
 /** Record of every (method, path, opts) tuple seen during a test. */
 interface Call {
@@ -288,27 +289,68 @@ describe("OtaCampaignsResource", () => {
 });
 
 describe("GeofencesResource", () => {
-  it("covers list / create / update / delete", async () => {
+  it("covers list / get / status / simulate / create / update / delete", async () => {
     const stub = makeStub([
       { data: [{ id: "g1" }] },
+      { id: "g1" },
+      [{ device_id: "d1", geofence_id: "g1", inside: true }],
+      [{ device_id: "d1", geofence_id: "g1", inside: true }],
+      { geofence_id: "g1", inside: true, matched_rules: [] },
       { id: "g2" },
       { id: "g1" },
       { status: "deleted" },
     ]);
     const g = new GeofencesResource(stub.client);
     expect(await g.list()).toEqual([{ id: "g1" }]);
+    await g.get("g1");
+    expect(stub.calls[1].path).toBe("/api/v1/geofences/g1");
+    await g.status();
+    expect(stub.calls[2].path).toBe("/api/v1/geofences/status");
+    await g.statusFor("g1");
+    expect(stub.calls[3].path).toBe("/api/v1/geofences/g1/status");
+    await g.simulate("g1", { lat: 24.7, lng: 46.6 });
+    expect(stub.calls[4]).toEqual({
+      method: "POST",
+      path: "/api/v1/geofences/g1/simulate",
+      opts: { body: { lat: 24.7, lng: 46.6 } },
+    });
     await g.create({ name: "n", polygon: {}, tags: { color: "red" } });
-    expect(stub.calls[1].opts).toEqual({
+    expect(stub.calls[5].opts).toEqual({
       body: { name: "n", polygon: {}, tags: { color: "red" } },
     });
-    await g.update("g1", { name: "n2", polygon: {} });
-    expect(stub.calls[2].method).toBe("PATCH");
-    await g.delete("g1");
-    expect(stub.calls[3]).toEqual({
+    await g.update("g1", { name: "n2", polygon: {} }, { ifMatch: '"abc"' });
+    expect(stub.calls[6]).toEqual({
+      method: "PATCH",
+      path: "/api/v1/geofences/g1",
+      opts: { body: { name: "n2", polygon: {} }, headers: { "If-Match": '"abc"' } },
+    });
+    await g.delete("g1", { ifMatch: '"abc"' });
+    expect(stub.calls[7]).toEqual({
       method: "DELETE",
       path: "/api/v1/geofences/g1",
-      opts: undefined,
+      opts: { headers: { "If-Match": '"abc"' } },
     });
+  });
+});
+
+describe("VegoClient resource surface", () => {
+  it("exposes every typed panel resource on the top-level client", () => {
+    const client = new VegoClient({
+      baseUrl: "https://example.invalid",
+      apiKey: "vego_iot_test",
+      fetch: vi.fn() as unknown as typeof fetch,
+    });
+
+    expect(client.me).toBeInstanceOf(MeResource);
+    expect(client.audit).toBeInstanceOf(AuditResource);
+    expect(client.maintenance).toBeInstanceOf(MaintenanceResource);
+    expect(client.notifications).toBeInstanceOf(NotificationsResource);
+    expect(client.operators).toBeInstanceOf(OperatorsResource);
+    expect(client.reports).toBeInstanceOf(ReportsResource);
+    expect(client.tenants).toBeInstanceOf(TenantsResource);
+    expect(client.products).toBeInstanceOf(ProductsResource);
+    expect(client.otaCampaigns).toBeInstanceOf(OtaCampaignsResource);
+    expect(client.geofences).toBeInstanceOf(GeofencesResource);
   });
 });
 

@@ -11,7 +11,7 @@ function makePager(pages: Array<{ data: Item[]; next: string | null }>): FetchPa
     const idx =
       cursor === null
         ? 0
-        : pages.findIndex((p, i) => i > 0 && pages[i - 1].next === cursor);
+        : pages.findIndex((_, i) => i > 0 && pages[i - 1].next === cursor);
     if (idx < 0) throw new Error(`unknown cursor: ${cursor}`);
     const page = pages[idx];
     return { data: page.data, meta: { next_cursor: page.next } };

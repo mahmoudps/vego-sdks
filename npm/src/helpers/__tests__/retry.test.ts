@@ -5,7 +5,7 @@ import { computeBackoff, defaultRetryOn, withRetry } from "../retry.js";
 describe("withRetry", () => {
   it("returns the value on the first successful attempt without sleeping", async () => {
     const fn = vi.fn(async () => "ok");
-    const sleep = vi.fn(async () => {});
+    const sleep = vi.fn(async (_ms: number) => {});
     const out = await withRetry(fn, { sleep, random: () => 0.5 });
     expect(out).toBe("ok");
     expect(fn).toHaveBeenCalledTimes(1);
@@ -23,7 +23,7 @@ describe("withRetry", () => {
       }
       return "recovered";
     });
-    const sleep = vi.fn(async () => {});
+    const sleep = vi.fn(async (_ms: number) => {});
     const out = await withRetry(fn, {
       sleep,
       random: () => 0.5, // deterministic full-jitter pick
@@ -44,7 +44,7 @@ describe("withRetry", () => {
     const fn = vi.fn(async () => {
       throw err;
     });
-    const sleep = vi.fn(async () => {});
+    const sleep = vi.fn(async (_ms: number) => {});
     await expect(withRetry(fn, { sleep })).rejects.toBe(err);
     expect(fn).toHaveBeenCalledTimes(1);
     expect(sleep).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe("withRetry", () => {
     const fn = vi.fn(async () => {
       throw err;
     });
-    const sleep = vi.fn(async () => {});
+    const sleep = vi.fn(async (_ms: number) => {});
     await expect(
       withRetry(fn, { sleep, maxAttempts: 3, random: () => 0, baseMs: 1 }),
     ).rejects.toBe(err);

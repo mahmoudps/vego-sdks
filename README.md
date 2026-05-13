@@ -2,7 +2,24 @@
 
 Official client libraries for the **Vego IoT Engine** — a universal, vendor-agnostic IoT control plane covering Omni (MQTT + TCP + BLE) and TBIT (binary TCP) hardware, with plug-in slots for any future vendor.
 
-Every SDK speaks the same wire contract: REST over HTTPS at `/api/v1/*`, streaming over WSS at `/ws?token=<JWT>`, signed outbound webhooks, and OpenAPI 3 docs at `/openapi.json`. Authentication is JWT-bearer plus long-lived API keys (`vego_iot_…`) — both ride `Authorization: Bearer`.
+Every SDK speaks the same wire contract: REST over HTTPS at
+`/api/v1/*`, streaming over WSS at `/ws`, signed outbound webhooks, and
+OpenAPI 3.1 docs at `/api/v1/openapi.json`. Authentication is
+JWT-bearer plus long-lived API keys (`vego_iot_...`) — both ride
+`Authorization: Bearer`. Tokens are never placed in WebSocket URLs.
+
+## Current release
+
+| Field | Value |
+| ----- | ----- |
+| SDK version | `0.1.1` |
+| Release tag | `sdks-v0.1.1` |
+| ZIP archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.1.zip> |
+| tar.gz archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.1.tar.gz> |
+| Machine manifest | [`sdk-manifest.json`](./sdk-manifest.json) |
+
+Production integrations should pin a release tag. Tracking `main` is
+reserved for local development against the latest mirror.
 
 ## Available SDKs
 
@@ -42,7 +59,10 @@ The engine accepts two interchangeable credential shapes on every endpoint:
 - **Operator JWT** — short-lived, exchanged via `auth.login(email, password)`. Best for interactive flows.
 - **API key** — long-lived bearer token starting with `vego_iot_…`, minted in Settings → API keys with a curated scope bundle. Best for service-to-service integrations.
 
-Both ride `Authorization: Bearer <token>` (REST) or the `?token=` query parameter (WebSocket). The engine discriminates by token prefix.
+Both ride `Authorization: Bearer <token>` for REST and programmatic
+WebSocket clients. Same-origin browser clients can use the secure
+session cookie created by the Vego SPA login flow. The engine
+discriminates API keys by the `vego_iot_` prefix.
 
 ## Versioning policy
 
@@ -69,4 +89,5 @@ Proprietary — © Vego Group. Use within Vego products and licensed integration
 ## Links
 
 - Engine + OpenAPI docs: `https://app.iot.vego.sa/docs`
+- SDK download/versioning guide: `https://app.iot.vego.sa/docs/sdks/downloads`
 - Issue tracker (public SDKs): [`github.com/mahmoudps/vego-sdks/issues`](https://github.com/mahmoudps/vego-sdks/issues)

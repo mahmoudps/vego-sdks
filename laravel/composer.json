@@ -8,6 +8,18 @@
         "source": "https://github.com/mahmoudps/vego-sdks/tree/main/laravel",
         "issues": "https://github.com/mahmoudps/vego-sdks/issues"
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../php",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "vego/iot-sdk": "0.1.1"
+                }
+            }
+        }
+    ],
     "require": {
         "php": "^8.1",
         "vego/iot-sdk": "^0.1",

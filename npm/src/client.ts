@@ -29,6 +29,16 @@ import type {
   WebhookDelivery,
 } from "./types.js";
 import { VegoError } from "./types.js";
+import { AuditResource } from "./resources/audit.js";
+import { GeofencesResource } from "./resources/geofences.js";
+import { MaintenanceResource } from "./resources/maintenance.js";
+import { MeResource } from "./resources/me.js";
+import { NotificationsResource } from "./resources/notifications.js";
+import { OperatorsResource } from "./resources/operators.js";
+import { OtaCampaignsResource } from "./resources/ota-campaigns.js";
+import { ProductsResource } from "./resources/products.js";
+import { ReportsResource } from "./resources/reports.js";
+import { TenantsResource } from "./resources/tenants.js";
 
 export interface VegoClientOptions {
   /** Base URL of the engine — typically ``https://app.iot.vego.sa``. */
@@ -61,9 +71,19 @@ export class VegoClient {
   readonly vendors: VendorsResource;
   readonly health: HealthResource;
   readonly ota: OtaResource;
+  readonly otaCampaigns: OtaCampaignsResource;
   readonly simulators: SimulatorsResource;
   readonly status: StatusResource;
   readonly admin: AdminResource;
+  readonly audit: AuditResource;
+  readonly geofences: GeofencesResource;
+  readonly maintenance: MaintenanceResource;
+  readonly me: MeResource;
+  readonly notifications: NotificationsResource;
+  readonly operators: OperatorsResource;
+  readonly products: ProductsResource;
+  readonly reports: ReportsResource;
+  readonly tenants: TenantsResource;
 
   constructor(opts: VegoClientOptions) {
     if (!opts.baseUrl) throw new Error("VegoClient: baseUrl is required");
@@ -83,9 +103,19 @@ export class VegoClient {
     this.vendors = new VendorsResource(this);
     this.health = new HealthResource(this);
     this.ota = new OtaResource(this);
+    this.otaCampaigns = new OtaCampaignsResource(this);
     this.simulators = new SimulatorsResource(this);
     this.status = new StatusResource(this);
     this.admin = new AdminResource(this);
+    this.audit = new AuditResource(this);
+    this.geofences = new GeofencesResource(this);
+    this.maintenance = new MaintenanceResource(this);
+    this.me = new MeResource(this);
+    this.notifications = new NotificationsResource(this);
+    this.operators = new OperatorsResource(this);
+    this.products = new ProductsResource(this);
+    this.reports = new ReportsResource(this);
+    this.tenants = new TenantsResource(this);
   }
 
   /** Currently-set JWT, if any. Returned untouched (no escaping). */
@@ -356,7 +386,7 @@ class AdminResource {
       this.c.request("DELETE", `/api/v1/admin/api-keys/${encodeURIComponent(id)}`),
 
     /** GET /api/v1/admin/api-keys/scopes — flat catalogue of grantable
-     * scope strings (`events:read`, `commands:write`, `admin:*`, …). */
+     * scope strings (`events:read`, `commands:write`, `webhooks:admin`, `*`, ...). */
     scopes: (): Promise<string[]> =>
       this.c.request("GET", "/api/v1/admin/api-keys/scopes"),
 

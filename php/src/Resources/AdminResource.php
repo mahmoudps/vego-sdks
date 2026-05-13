@@ -8,7 +8,7 @@ use Vego\Iot\VegoClient;
 
 /**
  * Admin-only surface. Every method requires an admin role (JWT
- * `role: "admin"`) or an API key with the matching `admin:*` scope.
+ * `role: "admin"`) or an API key with the matching admin scope.
  *
  * The resource is split into three sub-namespaces — `apiKeys`,
  * `webhooks`, and `services` — exposed as public sub-objects so call

@@ -31,23 +31,23 @@ logger = logging.getLogger("vego.sdk.ws")
 
 def _build_ws_url(
     base_url: str,
-    token: str,
     *,
     kinds: Iterable[EventKind] | None,
-    device_id: str | None,
 ) -> str:
-    """Convert ``https://host`` → ``wss://host/api/v1/ws?token=...&kinds=...``."""
+    """Convert ``https://host`` to ``wss://host/ws``.
+
+    The engine intentionally rejects token query parameters on WebSocket
+    handshakes. Programmatic SDK clients authenticate with the
+    ``Authorization: Bearer`` header instead.
+    """
     cleaned = base_url.rstrip("/")
     parsed = urlparse(cleaned)
     scheme = "wss" if parsed.scheme in ("https", "wss") else "ws"
-    # The engine exposes the live event bus at /api/v1/ws.
-    path = parsed.path.rstrip("/") + "/api/v1/ws" if parsed.path else "/api/v1/ws"
-    qs: dict[str, str] = {"token": token}
-    if device_id:
-        qs["device_id"] = device_id
+    path = parsed.path.rstrip("/") + "/ws" if parsed.path else "/ws"
+    qs: dict[str, str] = {}
     kinds_list = list(kinds or [])
-    if kinds_list:
-        qs["kinds"] = ",".join(kinds_list)
+    if len(kinds_list) == 1:
+        qs["subscribe"] = kinds_list[0]
     return urlunparse((scheme, parsed.netloc, path, "", urlencode(qs), ""))
 
 
@@ -85,7 +85,10 @@ class EventStream:
         on_connect: Callable[[], Any] | None = None,
         on_disconnect: Callable[[str], Any] | None = None,
     ) -> None:
-        self._url = _build_ws_url(base_url, token, kinds=kinds, device_id=device_id)
+        self._url = _build_ws_url(base_url, kinds=kinds)
+        self._token = token
+        self._kinds = set(kinds or [])
+        self._device_id = device_id
         self._max_attempts = max_attempts
         self._backoff_ms = backoff_ms
         self._cap_ms = cap_ms
@@ -111,7 +114,7 @@ class EventStream:
                 if self._max_attempts is not None and attempt > self._max_attempts:
                     raise StopAsyncIteration
                 try:
-                    self._ws = await websockets.connect(self._url)
+                    self._ws = await self._connect()
                     attempt = 0
                     if self._on_connect is not None:
                         try:
@@ -156,7 +159,9 @@ class EventStream:
             try:
                 if isinstance(raw, (bytes, bytearray)):
                     raw = raw.decode("utf-8")
-                return json.loads(raw)
+                payload = json.loads(raw)
+                if self._matches_filter(payload):
+                    return payload
             except (ValueError, UnicodeDecodeError):
                 # Malformed frame — drop silently and keep listening.
                 continue
@@ -183,6 +188,24 @@ class EventStream:
         if ws is not None:
             with contextlib.suppress(Exception):
                 await ws.close()
+
+    async def _connect(self) -> Any:
+        headers = {"Authorization": f"Bearer {self._token}"}
+        try:
+            return await websockets.connect(self._url, additional_headers=headers)
+        except TypeError as err:
+            if "additional_headers" not in str(err):
+                raise
+            return await websockets.connect(self._url, extra_headers=headers)
+
+    def _matches_filter(self, payload: Any) -> bool:
+        if not isinstance(payload, dict):
+            return False
+        if self._kinds and payload.get("kind") not in self._kinds:
+            return False
+        if self._device_id and payload.get("device_id") != self._device_id:
+            return False
+        return True
 
 
 __all__ = ["EventStream"]

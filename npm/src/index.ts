@@ -25,6 +25,7 @@ import { openStream, type EventStream, type StreamOptions } from "./ws.js";
 import type { VegoClientOptions } from "./client.js";
 
 export * from "./types.js";
+export * from "./resources/index.js";
 export type { StreamOptions, EventStream, VegoClientOptions };
 
 export class VegoClient extends _VegoClient {

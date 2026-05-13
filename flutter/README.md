@@ -6,13 +6,13 @@ Official Flutter / Dart SDK for the Vego IoT Engine — a typed REST + WebSocket
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![dart](https://img.shields.io/badge/dart-%E2%89%A53.0-0175c2)
 
-Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP, future plug-ins). Dart 3+, Flutter 3.10+. Two transitive deps: `http` and `web_socket_channel`.
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP, future plug-ins). Dart 3+, Flutter 3.10+. Runtime deps: `http`, `web_socket_channel`, `meta`, and `crypto`.
 
 ## Installation
 
 ```yaml
 dependencies:
-  vego_iot: ^0.1.0
+  vego_iot: ^0.1.1
 ```
 
 ```bash
@@ -26,6 +26,7 @@ dependencies:
   vego_iot:
     git:
       url: https://github.com/mahmoudps/vego-sdks
+      ref: sdks-v0.1.1
       path: flutter
 ```
 
@@ -74,13 +75,27 @@ For long-lived mobile sessions, pair with `flutter_secure_storage` to persist th
 | `vego.commands` | Dispatch canonical commands across vendors | `vego.commands.dispatch(id, Commands.unlock())` |
 | `vego.events` | Historical canonical-event query | `vego.events.query(kind: 'alarm')` |
 | `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog('tbit-tcp')` |
+| `vego.products` | Product catalogue + docs | `vego.products.get('m131-scooter')` |
+| `vego.geofences` | Shapes, live status, rule simulation | `vego.geofences.statusFor(id)` |
 | `vego.ota` | Firmware images + OTA jobs | `vego.ota.list()` |
+| `vego.otaCampaigns` | Wave rollout orchestration | `vego.otaCampaigns.start(id)` |
+| `vego.maintenance` | Maintenance task ledger | `vego.maintenance.close(id)` |
+| `vego.notifications` | Feed, ack, dismiss, unacked view | `vego.notifications.unacked()` |
+| `vego.reports` | JSON and CSV report runs | `vego.reports.runJson('device-health')` |
+| `vego.operators` | Operator invite / role management | `vego.operators.invite(...)` |
+| `vego.tenants` | Tenant quotas and usage | `vego.tenants.patch(slug, patch)` |
+| `vego.me` | Caller profile, audit, export/delete | `vego.me.dataExport()` |
+| `vego.audit` | Admin-wide audit log | `vego.audit.list(limit: 100)` |
 | `vego.simulators` | Headless device simulators (dev / staging) | `vego.simulators.spawn(...)` |
 | `vego.health` | Liveness + readiness probes | `vego.health.healthz()` |
 | `vego.status` | Subsystem + adapter status snapshot | `vego.status.get()` |
 | `vego.admin` | API keys, webhooks, service-control endpoints | `vego.admin.apiKeys.create(...)` |
 
-Endpoints not yet typed are reachable through the escape hatch `vego.request(method, path, query: …, body: …)`.
+Operational endpoints that stay intentionally low-level (bulk device
+actions, notification preferences, simulator scenario authoring,
+webhook test/replay, API-key purge, canonical enum introspection) are
+reachable through the escape hatch
+`vego.request(method, path, query: …, body: …)`.
 
 ## WebSocket streaming
 
@@ -99,7 +114,15 @@ final sub = stream.listen((ev) {
 await sub.cancel();
 ```
 
-The stream auto-reconnects with exponential backoff (1 s doubling up to 30 s cap) and replays the subscription filter on every reconnect — flaky cellular connections stay healed without glue code.
+The stream auto-reconnects with exponential backoff (1 s doubling up to
+30 s cap) and replays the subscription filter on every reconnect. For
+strict gap recovery, persist the last seen event timestamp/id in your
+app and query `vego.events.query(...)` after reconnect.
+
+On mobile, desktop, and Dart VM runtimes the stream authenticates with
+the WebSocket `Authorization: Bearer` header. Flutter web cannot set
+custom WebSocket headers; use same-origin cookie auth or a backend relay
+for API-key streams.
 
 ## Webhook signature verification
 

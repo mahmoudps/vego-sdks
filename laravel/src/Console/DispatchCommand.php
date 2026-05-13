@@ -22,7 +22,7 @@ final class DispatchCommand extends Command
 {
     protected $signature = 'vego:dispatch
         {device : Device UUID or IMEI}
-        {command : Canonical command name (e.g. unlock, lock, locate, voice_prompt, ...)}
+        {name : Canonical command name (e.g. unlock, lock, locate, voice_prompt, ...)}
         {--param=* : Repeatable key=value parameters for the command}
         {--transport= : Force a transport (tcp, tcp_binary, mqtt, ble)}';
 
@@ -31,7 +31,7 @@ final class DispatchCommand extends Command
     public function handle(VegoClient $vego): int
     {
         $device = (string) $this->argument('device');
-        $name = (string) $this->argument('command');
+        $name = (string) $this->argument('name');
 
         // Resolve IMEI → UUID transparently so operators can paste either.
         if (!preg_match('/^[0-9a-fA-F-]{32,36}$/', $device)) {

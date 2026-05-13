@@ -1,17 +1,6 @@
 /**
- * Barrel for the new resource modules added in RFC §13.2 + §14 + §30.
- *
- * Each resource file holds a single class that the next commit will
- * wire onto ``VegoClient`` (e.g. ``vego.me``, ``vego.maintenance``…).
- * Until then, callers can instantiate the resources directly with an
- * existing ``VegoClient`` instance:
- *
- * ```ts
- * import { VegoClient } from "@vego/iot-sdk";
- * import { MeResource } from "@vego/iot-sdk/resources";
- *
- * const me = new MeResource(client).get();
- * ```
+ * Barrel for panel and operations resources that are also exposed as
+ * first-class properties on ``VegoClient``.
  */
 
 export { MeResource } from "./me.js";
@@ -84,6 +73,9 @@ export type {
   Geofence,
   GeofenceInput,
   GeofenceListResponse,
+  GeofenceSimulateInput,
+  GeofenceSimulateResult,
+  GeofenceStatus,
 } from "./geofences.js";
 
 export { AuditResource } from "./audit.js";

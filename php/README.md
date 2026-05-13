@@ -20,15 +20,20 @@ Optional — enable the streaming client:
 composer require ratchet/pawl
 ```
 
-Early adopter / pre-Packagist install — point Composer at the public SDK repo over VCS:
+Early adopter / pre-Packagist install — pin the public SDK repo tag and
+point Composer at the checked-out package path:
+
+```bash
+git clone --branch sdks-v0.1.1 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+```
 
 ```json
 {
   "repositories": [
-    { "type": "vcs", "url": "https://github.com/mahmoudps/vego-sdks" }
+    { "type": "path", "url": "../vego-sdks/php" }
   ],
   "require": {
-    "vego/iot-sdk": "dev-main"
+    "vego/iot-sdk": "*"
   }
 }
 ```
@@ -78,13 +83,26 @@ Call `$vego->auth()->logout()` to clear the in-memory token.
 | `commands()` | Dispatch canonical commands across vendors | `$vego->commands()->unlock($id)` |
 | `events()` | Historical canonical-event query | `$vego->events()->query(['kind' => 'alarm'])` |
 | `vendors()` | Vendor adapters and per-adapter catalog | `$vego->vendors()->catalog('tbit-tcp')` |
+| `products()` | Product catalogue + docs | `$vego->products()->get('m131-scooter')` |
+| `geofences()` | Shapes, live status, rule simulation | `$vego->geofences()->statusFor($id)` |
 | `ota()` | Firmware images + OTA jobs | `$vego->ota()->list()` |
+| `otaCampaigns()` | Wave rollout orchestration | `$vego->otaCampaigns()->start($id)` |
+| `maintenance()` | Maintenance task ledger | `$vego->maintenance()->close($id)` |
+| `notifications()` | Feed, ack, dismiss, unacked view | `$vego->notifications()->unacked()` |
+| `reports()` | JSON and CSV report runs | `$vego->reports()->runJson('device-health')` |
+| `operators()` | Operator invite / role management | `$vego->operators()->invite([...])` |
+| `tenants()` | Tenant quotas and usage | `$vego->tenants()->patch($slug, $patch)` |
+| `me()` | Caller profile, audit, export/delete | `$vego->me()->dataExport()` |
+| `audit()` | Admin-wide audit log | `$vego->audit()->list(['limit' => 100])` |
 | `simulators()` | Headless device simulators (dev / staging) | `$vego->simulators()->spawn([...])` |
 | `health()` | Liveness + readiness probes | `$vego->health()->healthz()` |
 | `status()` | Subsystem + adapter status snapshot | `$vego->status()->get()` |
 | `admin()` | API keys, webhooks, service-control endpoints | `$vego->admin()->apiKeys()->create(...)` |
 
-Endpoints not yet typed are reachable through the escape hatch:
+Operational endpoints that stay intentionally low-level (bulk device
+actions, notification preferences, simulator scenario authoring,
+webhook test/replay, API-key purge, canonical enum introspection) are
+reachable through the escape hatch:
 
 ```php
 $rows = $vego->request('GET', '/api/v1/admin/audit', [
@@ -103,6 +121,8 @@ $vego->auth()->login('admin@vego.sa', $password);
 $stream = new Stream($vego, [
     'kinds' => ['location', 'alarm', 'command_ack'],
     'backoff_ms' => 1_000,
+    // Optional: set on Windows hosts when ReactPHP cannot discover DNS.
+    'dns' => '1.1.1.1',
 ]);
 
 $stream->on(function (array $ev): void {
@@ -118,7 +138,7 @@ pcntl_signal(SIGTERM, fn () => $stream->close());
 $stream->run();
 ```
 
-The stream auto-reconnects with exponential backoff (1 s doubling up to 30 s cap) and replays the subscription filter on every reconnect.
+The stream auto-reconnects with exponential backoff (1 s doubling up to 30 s cap) and replays the subscription filter on every reconnect. The stream authenticates through the WebSocket `Authorization: Bearer` header; it does not place tokens in the URL.
 
 ## Webhook signature verification
 
@@ -126,18 +146,18 @@ The engine signs outbound webhook deliveries with HMAC-SHA256 over a timestamped
 
 ```php
 use Vego\Iot\Helpers\Webhook;
-use Vego\IoT\Lib\WebhookVerifier;
+use Vego\Iot\Helpers\WebhookVerificationException;
 
-$verifier = new WebhookVerifier(getenv('VEGO_WEBHOOK_SECRET'));
 try {
-    $event = $verifier->verify(
-        signatureHeader: $_SERVER['HTTP_X_VEGO_SIGNATURE'] ?? '',
-        rawBody: file_get_contents('php://input'),
+    $event = Webhook::verify(
+        getallheaders(),
+        file_get_contents('php://input') ?: '',
+        getenv('VEGO_WEBHOOK_SECRET'),
     );
     // $event['kind'], $event['device_id'], …
-} catch (\Vego\Iot\Helpers\Webhook\VerificationException $e) {
+} catch (WebhookVerificationException $e) {
     http_response_code(401);
-    error_log("webhook verify failed: {$e->code}");
+    error_log("webhook verify failed: {$e->reason}");
 }
 ```
 

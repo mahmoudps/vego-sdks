@@ -14,6 +14,9 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:meta/meta.dart';
 
 import 'models.dart';
+import 'ws_connector.dart'
+    if (dart.library.io) 'ws_connector_io.dart'
+    if (dart.library.html) 'ws_connector_html.dart';
 
 @immutable
 class VegoStreamFilter {
@@ -47,7 +50,7 @@ Stream<VegoEvent> openVegoStream({
   var closed = false;
   Timer? reconnectTimer;
 
-  final uri = _buildUri(baseUrl, token, filter);
+  final uri = _buildUri(baseUrl, filter);
 
   // Forward-declared so connect() can reference it before the function
   // literal below is reached on the closure-resolution pass.
@@ -58,7 +61,7 @@ Stream<VegoEvent> openVegoStream({
     if (closed) return;
     attempt++;
     try {
-      channel = WebSocketChannel.connect(uri);
+      channel = connectVegoWebSocket(uri, token);
     } catch (_) {
       scheduleReconnect();
       return;
@@ -69,7 +72,10 @@ Stream<VegoEvent> openVegoStream({
         try {
           final json = jsonDecode(raw is String ? raw : utf8.decode(raw as List<int>));
           if (json is Map<String, dynamic>) {
-            controller.add(VegoEvent.fromJson(json));
+            final ev = VegoEvent.fromJson(json);
+            if (_matchesFilter(ev, filter)) {
+              controller.add(ev);
+            }
           }
         } catch (_) {
           // Malformed frame — drop, keep socket open.
@@ -107,11 +113,19 @@ Stream<VegoEvent> openVegoStream({
   return controller.stream;
 }
 
-Uri _buildUri(String baseUrl, String token, VegoStreamFilter filter) {
+Uri _buildUri(String baseUrl, VegoStreamFilter filter) {
   final wsBase = baseUrl.replaceFirst(RegExp(r'^http'), 'ws').replaceAll(RegExp(r'/+$'), '');
   return Uri.parse('$wsBase/ws').replace(queryParameters: {
-    'token': token,
-    if (filter.kinds.isNotEmpty) 'kinds': filter.kinds.join(','),
-    if (filter.deviceId != null) 'device_id': filter.deviceId!,
+    if (filter.kinds.length == 1) 'subscribe': filter.kinds.single,
   });
+}
+
+bool _matchesFilter(VegoEvent ev, VegoStreamFilter filter) {
+  if (filter.kinds.isNotEmpty && !filter.kinds.contains(ev.kind)) {
+    return false;
+  }
+  if (filter.deviceId != null && ev.deviceId != filter.deviceId) {
+    return false;
+  }
+  return true;
 }
