@@ -14,7 +14,7 @@ pip install vego-iot-sdk
 Pre-publish source install from the public SDK repo:
 
 ```bash
-pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.3#subdirectory=python"
+pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.4#subdirectory=python"
 ```
 
 Requires Python 3.10 or newer. The only runtime dependencies are
@@ -122,6 +122,14 @@ await client.commands.dispatch(id, {"name": "set_param", "values": {"PULSE": "12
 # Force a transport — useful during a brief MQTT outage.
 await client.commands.dispatch(id, {"name": "lock"}, transport="tcp")
 ```
+
+The command resource also exposes typed helper methods for every
+hardware-supported canonical command in
+[`../contract-tests/command-matrix.json`](../contract-tests/command-matrix.json).
+Use the live engine `/api/v1/vendors` and `/api/v1/canonical/schemas`
+responses to decide whether a selected adapter, device kind, and
+transport can execute that command. Helper availability does not bypass
+the backend adapter `supports(...)` check.
 
 ## WebSocket stream
 

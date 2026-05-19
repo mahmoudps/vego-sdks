@@ -4,6 +4,18 @@ All notable changes to the `vego_iot` Flutter / Dart SDK are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the SDK adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.4 - 2026-05-19
+
+### Added
+- Add `Commands.*` builders for the full hardware-supported canonical
+  command matrix shared with Omni and TBIT adapters.
+- Add contract coverage against `contract-tests/command-matrix.json` so
+  future SDK releases fail if a supported hardware command lacks a Dart
+  builder.
+
+### Changed
+- Pin the public git install example to `sdks-v0.1.4`.
+
 ## 0.1.3 - 2026-05-13
 
 ### Added

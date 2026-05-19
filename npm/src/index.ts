@@ -22,12 +22,12 @@
 
 import { VegoClient as _VegoClient } from "./client.js";
 import { openStream, type EventStream, type StreamOptions } from "./ws.js";
-import type { VegoClientOptions } from "./client.js";
+import type { CommandDispatchOptions, VegoClientOptions } from "./client.js";
 import type { DeviceTwinReportedEvent } from "./types.js";
 
 export * from "./types.js";
 export * from "./resources/index.js";
-export type { StreamOptions, EventStream, VegoClientOptions };
+export type { StreamOptions, EventStream, VegoClientOptions, CommandDispatchOptions };
 
 export interface TwinStream extends AsyncIterable<DeviceTwinReportedEvent> {
   close(): void;

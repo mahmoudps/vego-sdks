@@ -6,13 +6,13 @@ Official Flutter / Dart SDK for the Vego IoT Engine — a typed REST + WebSocket
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![dart](https://img.shields.io/badge/dart-%E2%89%A53.0-0175c2)
 
-Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP, future plug-ins). Dart 3+, Flutter 3.10+. Runtime deps: `http`, `web_socket_channel`, `meta`, and `crypto`.
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-ins). Dart 3+, Flutter 3.10+. Runtime deps: `http`, `web_socket_channel`, `meta`, and `crypto`.
 
 ## Installation
 
 ```yaml
 dependencies:
-  vego_iot: ^0.1.3
+  vego_iot: ^0.1.4
 ```
 
 ```bash
@@ -26,7 +26,7 @@ dependencies:
   vego_iot:
     git:
       url: https://github.com/mahmoudps/vego-sdks
-      ref: sdks-v0.1.3
+      ref: sdks-v0.1.4
       path: flutter
 ```
 
@@ -99,6 +99,15 @@ actions, notification preferences, simulator scenario authoring,
 webhook test/replay, API-key purge, canonical enum introspection) are
 reachable through the escape hatch
 `vego.request(method, path, query: …, body: …)`.
+
+## Command compatibility
+
+`Commands.*` builders cover every hardware-supported canonical command
+in [`../contract-tests/command-matrix.json`](../contract-tests/command-matrix.json).
+Use the live engine `/api/v1/vendors` and `/api/v1/canonical/schemas`
+responses to decide which builders are valid for a selected adapter,
+device kind, and transport. Builder availability does not bypass the
+backend adapter `supports(...)` check.
 
 ## WebSocket streaming
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
@@ -62,25 +63,165 @@ void main() {
     });
   });
 
-  test('command helpers preserve canonical lock command names', () {
-    expect(Commands.unlock(userId: 42), {
-      'name': 'unlock',
-      'user_id': 42,
-      'reset_ride_time': true,
-    });
-    expect(Commands.lock(), {'name': 'lock'});
-    expect(Commands.unlockExternal(target: 'helmet'), {
-      'name': 'unlock_external',
-      'target': 'helmet',
-    });
-    expect(Commands.lockExternal(target: 'battery'), {
-      'name': 'lock_external',
-      'target': 'battery',
-    });
-    expect(Commands.batterySwap(operation: 'unlock'), {
-      'name': 'battery_swap',
-      'operation': 'unlock',
-    });
+  test('command helpers preserve canonical hardware command names', () {
+    final cases = [
+      _CommandCase(Commands.unlock(userId: 42), {
+        'name': 'unlock',
+        'user_id': 42,
+        'reset_ride_time': true,
+      }),
+      _CommandCase(Commands.lock(), {'name': 'lock'}),
+      _CommandCase(Commands.unlockExternal(target: 'helmet'), {
+        'name': 'unlock_external',
+        'target': 'helmet',
+      }),
+      _CommandCase(Commands.lockExternal(target: 'battery'), {
+        'name': 'lock_external',
+        'target': 'battery',
+      }),
+      _CommandCase(Commands.queryExternalState(target: 'oc33_cable'), {
+        'name': 'query_external_state',
+        'target': 'oc33_cable',
+      }),
+      _CommandCase(Commands.locate(), {'name': 'locate'}),
+      _CommandCase(Commands.wifiLocate(scanSeconds: 5), {
+        'name': 'wifi_locate',
+        'scan_seconds': 5,
+      }),
+      _CommandCase(Commands.setTracking(unlockIntervalSec: 30), {
+        'name': 'set_tracking',
+        'unlock_interval_sec': 30,
+      }),
+      _CommandCase(Commands.ring(times: 2), {'name': 'ring', 'times': 2}),
+      _CommandCase(Commands.getStatus(), {'name': 'get_status'}),
+      _CommandCase(Commands.getFirmware(target: 'cable_lock'), {
+        'name': 'get_firmware',
+        'target': 'cable_lock',
+      }),
+      _CommandCase(Commands.getIccid(), {'name': 'get_iccid'}),
+      _CommandCase(Commands.getBleMac(), {'name': 'get_ble_mac'}),
+      _CommandCase(Commands.setBleKey('ABCDEFGH'), {
+        'name': 'set_ble_key',
+        'key': 'ABCDEFGH',
+      }),
+      _CommandCase(Commands.setBleName('VEGO'), {
+        'name': 'set_ble_name',
+        'ble_name': 'VEGO',
+      }),
+      _CommandCase(Commands.setAudio(volume: 11), {
+        'name': 'set_audio',
+        'volume': 11,
+      }),
+      _CommandCase(Commands.setHeartbeat(intervalSec: 120), {
+        'name': 'set_heartbeat',
+        'interval_sec': 120,
+      }),
+      _CommandCase(
+        Commands.setNetwork(serverAddr: 'iot.vego.sa', serverPort: 1883),
+        {
+          'name': 'set_network',
+          'server_addr': 'iot.vego.sa',
+          'server_port': 1883,
+        },
+      ),
+      _CommandCase(Commands.setGlobal(movementSensitivity: 3), {
+        'name': 'set_global',
+        'movement_sensitivity': 3,
+      }),
+      _CommandCase(Commands.setEcu(speedMode: 2), {
+        'name': 'set_ecu',
+        'speed_mode': 2,
+      }),
+      _CommandCase(Commands.setLed(headLight: 'on'), {
+        'name': 'set_led',
+        'head_light': 'on',
+        'rear_light': 'off',
+      }),
+      _CommandCase(
+        Commands.setRfid(operation: 'add_by_id', cardId: 'A1B2C3D4'),
+        {
+          'name': 'set_rfid',
+          'operation': 'add_by_id',
+          'card_id': 'A1B2C3D4',
+        },
+      ),
+      _CommandCase(Commands.powerOff(), {'name': 'power_off'}),
+      _CommandCase(Commands.reboot(), {'name': 'reboot'}),
+      _CommandCase(Commands.transparent(dstId: '01', index: '1000'), {
+        'name': 'transparent',
+        'dst_id': '01',
+        'index': '1000',
+      }),
+      _CommandCase(Commands.iotCfgReset(), {'name': 'iot_cfg_reset'}),
+      _CommandCase(Commands.moveVehicle(enable: false), {
+        'name': 'move_vehicle',
+        'enable': false,
+      }),
+      _CommandCase(Commands.beaconValidate(result: 'valid'), {
+        'name': 'beacon_validate',
+        'result': 'valid',
+      }),
+      _CommandCase(Commands.queryBeacons(), {'name': 'query_beacons'}),
+      _CommandCase(
+        Commands.otaStart(
+          firmwareImageId: '0190e000-0000-7000-8000-000000000002',
+        ),
+        {
+          'name': 'ota_start',
+          'firmware_image_id': '0190e000-0000-7000-8000-000000000002',
+        },
+      ),
+      _CommandCase(Commands.otaStop(), {'name': 'ota_stop'}),
+      _CommandCase(Commands.rfidAdminCard(operation: 'query'), {
+        'name': 'rfid_admin_card',
+        'operation': 'query',
+      }),
+      _CommandCase(Commands.voicePrompt('welcome'), {
+        'name': 'voice_prompt',
+        'voice_id': 'welcome',
+      }),
+      _CommandCase(Commands.queryParam(['SOFTVERSION']), {
+        'name': 'query_param',
+        'parameters': ['SOFTVERSION'],
+      }),
+      _CommandCase(Commands.setParam({'POSITIONT': '60'}), {
+        'name': 'set_param',
+        'values': {'POSITIONT': '60'},
+      }),
+      _CommandCase(Commands.geofenceAcc(enable: true), {
+        'name': 'geofence_acc',
+        'enable': true,
+      }),
+      _CommandCase(Commands.batterySwap(operation: 'unlock'), {
+        'name': 'battery_swap',
+        'operation': 'unlock',
+      }),
+      _CommandCase(Commands.pauseRide(), {'name': 'pause_ride'}),
+      _CommandCase(Commands.resumeRide(), {'name': 'resume_ride'}),
+      _CommandCase(Commands.forceUnlock(reason: 'qa verification'), {
+        'name': 'force_unlock',
+        'reason': 'qa verification',
+      }),
+      _CommandCase(Commands.armAntitheft(), {'name': 'arm_antitheft'}),
+      _CommandCase(Commands.fusionLocate(), {'name': 'fusion_locate'}),
+    ];
+
+    for (final testCase in cases) {
+      for (final entry in testCase.expected.entries) {
+        expect(testCase.actual, containsPair(entry.key, entry.value));
+      }
+    }
+
+    final matrix = jsonDecode(_commandMatrixFile().readAsStringSync())
+        as Map<String, dynamic>;
+    final covered = cases
+        .map((testCase) => testCase.expected['name'] as String)
+        .toList()
+      ..sort();
+    final supported = List<String>.from(
+        matrix['hardware_supported_commands'] as List<dynamic>)
+      ..sort();
+    expect(covered, supported);
   });
 
   test('geofences cover detail, live status, simulation, and If-Match',
@@ -215,4 +356,19 @@ class _RecordingClient extends http.BaseClient {
       request: request,
     );
   }
+}
+
+File _commandMatrixFile() {
+  final candidates = [
+    File('../contract-tests/command-matrix.json'),
+    File('contract-tests/command-matrix.json'),
+  ];
+  return candidates.firstWhere((file) => file.existsSync());
+}
+
+class _CommandCase {
+  final Map<String, dynamic> actual;
+  final Map<String, dynamic> expected;
+
+  const _CommandCase(this.actual, this.expected);
 }

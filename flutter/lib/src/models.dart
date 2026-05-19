@@ -176,6 +176,8 @@ class Commands {
       {'name': 'unlock_external', 'target': target};
   static Map<String, dynamic> lockExternal({required String target}) =>
       {'name': 'lock_external', 'target': target};
+  static Map<String, dynamic> queryExternalState({required String target}) =>
+      {'name': 'query_external_state', 'target': target};
 
   static Map<String, dynamic> setTracking({
     bool trackingEnabled = true,
@@ -191,6 +193,156 @@ class Commands {
         'unlock_interval_sec': unlockIntervalSec,
         'backup_interval_sec': backupIntervalSec,
         'period_pos_gap_min': periodPosGapMin,
+      };
+
+  static Map<String, dynamic> wifiLocate({int mode = 0, int scanSeconds = 3}) =>
+      {'name': 'wifi_locate', 'mode': mode, 'scan_seconds': scanSeconds};
+  static Map<String, dynamic> getStatus() => {'name': 'get_status'};
+  static Map<String, dynamic> getFirmware({String target = 'iot'}) =>
+      {'name': 'get_firmware', 'target': target};
+  static Map<String, dynamic> getIccid() => {'name': 'get_iccid'};
+  static Map<String, dynamic> getBleMac() => {'name': 'get_ble_mac'};
+  static Map<String, dynamic> setBleKey(String key) =>
+      {'name': 'set_ble_key', 'key': key};
+  static Map<String, dynamic> setBleName(String bleName) =>
+      {'name': 'set_ble_name', 'ble_name': bleName};
+  static Map<String, dynamic> setAudio({
+    bool enable = true,
+    int volume = 10,
+    String mask = '1111111111111',
+  }) =>
+      {'name': 'set_audio', 'enable': enable, 'volume': volume, 'mask': mask};
+  static Map<String, dynamic> setHeartbeat({int intervalSec = 240}) =>
+      {'name': 'set_heartbeat', 'interval_sec': intervalSec};
+  static Map<String, dynamic> setNetwork({
+    required String serverAddr,
+    required int serverPort,
+    String apnName = '',
+    String apnUser = '',
+    String apnPassword = '',
+    String loginName = '',
+    String loginPassword = '',
+  }) =>
+      {
+        'name': 'set_network',
+        'server_addr': serverAddr,
+        'server_port': serverPort,
+        'apn_name': apnName,
+        'apn_user': apnUser,
+        'apn_password': apnPassword,
+        'login_name': loginName,
+        'login_password': loginPassword,
+      };
+  static Map<String, dynamic> setGlobal({
+    bool unlockReportEnable = false,
+    int unlockReportGapSec = 10,
+    bool movementAlarmEnable = true,
+    int movementSensitivity = 2,
+    bool geofenceEnable = true,
+    bool geofenceUnlockOnly = true,
+    bool beaconScanEnable = false,
+  }) =>
+      {
+        'name': 'set_global',
+        'unlock_report_enable': unlockReportEnable,
+        'unlock_report_gap_sec': unlockReportGapSec,
+        'movement_alarm_enable': movementAlarmEnable,
+        'movement_sensitivity': movementSensitivity,
+        'geofence_enable': geofenceEnable,
+        'geofence_unlock_only': geofenceUnlockOnly,
+        'beacon_scan_enable': beaconScanEnable,
+      };
+  static Map<String, dynamic> setEcu({
+    int speedMode = 1,
+    int lowSpeedKmh = 10,
+    int midSpeedKmh = 15,
+    int highSpeedKmh = 20,
+    bool imperialUnits = false,
+    bool cruiseControl = false,
+    bool assistEnable = true,
+    bool climbEnable = false,
+    bool lockMotor = false,
+    bool shiftGears = false,
+    bool controlLed = false,
+    int startupMode = 0,
+    String? qrcode,
+  }) =>
+      {
+        'name': 'set_ecu',
+        'speed_mode': speedMode,
+        'low_speed_kmh': lowSpeedKmh,
+        'mid_speed_kmh': midSpeedKmh,
+        'high_speed_kmh': highSpeedKmh,
+        'imperial_units': imperialUnits,
+        'cruise_control': cruiseControl,
+        'assist_enable': assistEnable,
+        'climb_enable': climbEnable,
+        'lock_motor': lockMotor,
+        'shift_gears': shiftGears,
+        'control_led': controlLed,
+        'startup_mode': startupMode,
+        if (qrcode != null) 'qrcode': qrcode,
+      };
+  static Map<String, dynamic> setRfid({
+    required String operation,
+    bool enableReader = true,
+    String? cardId,
+  }) =>
+      {
+        'name': 'set_rfid',
+        'operation': operation,
+        'enable_reader': enableReader,
+        if (cardId != null) 'card_id': cardId,
+      };
+  static Map<String, dynamic> transparent({
+    required String dstId,
+    required String index,
+    int rwFlag = 0,
+    String payloadHex = '',
+    String? cmd,
+    String? subIndex,
+  }) =>
+      {
+        'name': 'transparent',
+        'dst_id': dstId,
+        'index': index,
+        'rw_flag': rwFlag,
+        'payload_hex': payloadHex,
+        if (cmd != null) 'cmd': cmd,
+        if (subIndex != null) 'sub_index': subIndex,
+      };
+  static Map<String, dynamic> iotCfgReset() => {'name': 'iot_cfg_reset'};
+  static Map<String, dynamic> moveVehicle({bool enable = true}) =>
+      {'name': 'move_vehicle', 'enable': enable};
+  static Map<String, dynamic> beaconValidate({String result = 'valid'}) =>
+      {'name': 'beacon_validate', 'result': result};
+  static Map<String, dynamic> queryBeacons() => {'name': 'query_beacons'};
+  static Map<String, dynamic> otaStart({
+    required String firmwareImageId,
+    String updateType = 'iot',
+    int subType = 0,
+    int timeoutSec = 300,
+    String? firmwareUrl,
+    String? checksum,
+  }) =>
+      {
+        'name': 'ota_start',
+        'firmware_image_id': firmwareImageId,
+        'update_type': updateType,
+        'sub_type': subType,
+        'timeout_sec': timeoutSec,
+        if (firmwareUrl != null) 'firmware_url': firmwareUrl,
+        if (checksum != null) 'checksum': checksum,
+      };
+  static Map<String, dynamic> otaStop() => {'name': 'ota_stop'};
+  static Map<String, dynamic> rfidAdminCard({
+    required String operation,
+    String? cardId,
+  }) =>
+      {
+        'name': 'rfid_admin_card',
+        'operation': operation,
+        if (cardId != null) 'card_id': cardId,
       };
 }
 

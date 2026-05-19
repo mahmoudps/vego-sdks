@@ -20,7 +20,7 @@ The service provider auto-registers via Laravel's package discovery — no manua
 Verified pre-launch install from a local SDK checkout:
 
 ```bash
-git clone --branch sdks-v0.1.3 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.1.4 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json
@@ -126,6 +126,13 @@ The facade re-exports every PHP SDK resource — see [`vego/iot-sdk`](../php) fo
 | `Vego::audit()` | Admin-wide audit log | `Vego::audit()->list(['limit' => 100])` |
 | `Vego::simulators()` | Headless device simulators (dev / staging) | `Vego::simulators()->spawn(...)` |
 | `Vego::admin()` | API keys, webhooks, service-control endpoints | `Vego::admin()->apiKeys()->create(...)` |
+
+`Vego::commands()` mirrors the PHP SDK shorthand helpers for every
+hardware-supported canonical command in
+[`../contract-tests/command-matrix.json`](../contract-tests/command-matrix.json).
+Resolve per-device support from `/api/v1/vendors` and
+`/api/v1/canonical/schemas`; helper availability is not permission to
+run a command on every adapter or transport.
 
 ## Artisan commands
 

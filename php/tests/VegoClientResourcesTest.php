@@ -230,9 +230,55 @@ final class VegoClientResourcesTest extends TestCase
 
     public function testCommandHelpersDispatchCanonicalNamesUnchanged(): void
     {
+        /** @var list<array{0:callable(CommandsResource):array<string,mixed>,1:array<string,mixed>}> $cases */
+        $cases = [
+            [fn (CommandsResource $commands): array => $commands->unlock('device-1', userId: 42), ['name' => 'unlock', 'user_id' => 42]],
+            [fn (CommandsResource $commands): array => $commands->lock('device-1'), ['name' => 'lock']],
+            [fn (CommandsResource $commands): array => $commands->unlockExternal('device-1', 'helmet'), ['name' => 'unlock_external', 'target' => 'helmet']],
+            [fn (CommandsResource $commands): array => $commands->lockExternal('device-1', 'battery'), ['name' => 'lock_external', 'target' => 'battery']],
+            [fn (CommandsResource $commands): array => $commands->queryExternalState('device-1', 'oc33_cable'), ['name' => 'query_external_state', 'target' => 'oc33_cable']],
+            [fn (CommandsResource $commands): array => $commands->locate('device-1'), ['name' => 'locate']],
+            [fn (CommandsResource $commands): array => $commands->wifiLocate('device-1', scanSeconds: 5), ['name' => 'wifi_locate', 'scan_seconds' => 5]],
+            [fn (CommandsResource $commands): array => $commands->setTracking('device-1', unlockIntervalSec: 30), ['name' => 'set_tracking', 'unlock_interval_sec' => 30]],
+            [fn (CommandsResource $commands): array => $commands->ring('device-1', times: 2), ['name' => 'ring', 'times' => 2]],
+            [fn (CommandsResource $commands): array => $commands->getStatus('device-1'), ['name' => 'get_status']],
+            [fn (CommandsResource $commands): array => $commands->getFirmware('device-1', 'cable_lock'), ['name' => 'get_firmware', 'target' => 'cable_lock']],
+            [fn (CommandsResource $commands): array => $commands->getIccid('device-1'), ['name' => 'get_iccid']],
+            [fn (CommandsResource $commands): array => $commands->getBleMac('device-1'), ['name' => 'get_ble_mac']],
+            [fn (CommandsResource $commands): array => $commands->setBleKey('device-1', 'ABCDEFGH'), ['name' => 'set_ble_key', 'key' => 'ABCDEFGH']],
+            [fn (CommandsResource $commands): array => $commands->setBleName('device-1', 'VEGO'), ['name' => 'set_ble_name', 'ble_name' => 'VEGO']],
+            [fn (CommandsResource $commands): array => $commands->setAudio('device-1', volume: 11), ['name' => 'set_audio', 'volume' => 11]],
+            [fn (CommandsResource $commands): array => $commands->setHeartbeat('device-1', 120), ['name' => 'set_heartbeat', 'interval_sec' => 120]],
+            [fn (CommandsResource $commands): array => $commands->setNetwork('device-1', 'iot.vego.sa', 1883), ['name' => 'set_network', 'server_addr' => 'iot.vego.sa', 'server_port' => 1883]],
+            [fn (CommandsResource $commands): array => $commands->setGlobal('device-1', ['movement_sensitivity' => 3]), ['name' => 'set_global', 'movement_sensitivity' => 3]],
+            [fn (CommandsResource $commands): array => $commands->setEcu('device-1', ['speed_mode' => 2]), ['name' => 'set_ecu', 'speed_mode' => 2]],
+            [fn (CommandsResource $commands): array => $commands->setLed('device-1', headLight: 'on'), ['name' => 'set_led', 'head_light' => 'on', 'rear_light' => 'off']],
+            [fn (CommandsResource $commands): array => $commands->setRfid('device-1', 'add_by_id', cardId: 'A1B2C3D4'), ['name' => 'set_rfid', 'operation' => 'add_by_id', 'card_id' => 'A1B2C3D4']],
+            [fn (CommandsResource $commands): array => $commands->powerOff('device-1'), ['name' => 'power_off']],
+            [fn (CommandsResource $commands): array => $commands->reboot('device-1'), ['name' => 'reboot']],
+            [fn (CommandsResource $commands): array => $commands->transparent('device-1', '01', '1000'), ['name' => 'transparent', 'dst_id' => '01', 'index' => '1000']],
+            [fn (CommandsResource $commands): array => $commands->iotCfgReset('device-1'), ['name' => 'iot_cfg_reset']],
+            [fn (CommandsResource $commands): array => $commands->moveVehicle('device-1', false), ['name' => 'move_vehicle', 'enable' => false]],
+            [fn (CommandsResource $commands): array => $commands->beaconValidate('device-1', 'valid'), ['name' => 'beacon_validate', 'result' => 'valid']],
+            [fn (CommandsResource $commands): array => $commands->queryBeacons('device-1'), ['name' => 'query_beacons']],
+            [fn (CommandsResource $commands): array => $commands->otaStart('device-1', '0190e000-0000-7000-8000-000000000002'), ['name' => 'ota_start', 'firmware_image_id' => '0190e000-0000-7000-8000-000000000002']],
+            [fn (CommandsResource $commands): array => $commands->otaStop('device-1'), ['name' => 'ota_stop']],
+            [fn (CommandsResource $commands): array => $commands->rfidAdminCard('device-1', 'query'), ['name' => 'rfid_admin_card', 'operation' => 'query']],
+            [fn (CommandsResource $commands): array => $commands->voicePrompt('device-1', 'welcome'), ['name' => 'voice_prompt', 'voice_id' => 'welcome']],
+            [fn (CommandsResource $commands): array => $commands->queryParam('device-1', ['SOFTVERSION']), ['name' => 'query_param', 'parameters' => ['SOFTVERSION']]],
+            [fn (CommandsResource $commands): array => $commands->setParam('device-1', ['POSITIONT' => '60']), ['name' => 'set_param', 'values' => ['POSITIONT' => '60']]],
+            [fn (CommandsResource $commands): array => $commands->geofenceAcc('device-1', true), ['name' => 'geofence_acc', 'enable' => true]],
+            [fn (CommandsResource $commands): array => $commands->batterySwap('device-1', 'unlock'), ['name' => 'battery_swap', 'operation' => 'unlock']],
+            [fn (CommandsResource $commands): array => $commands->pauseRide('device-1'), ['name' => 'pause_ride']],
+            [fn (CommandsResource $commands): array => $commands->resumeRide('device-1'), ['name' => 'resume_ride']],
+            [fn (CommandsResource $commands): array => $commands->forceUnlock('device-1', 'qa verification'), ['name' => 'force_unlock', 'reason' => 'qa verification']],
+            [fn (CommandsResource $commands): array => $commands->armAntitheft('device-1'), ['name' => 'arm_antitheft']],
+            [fn (CommandsResource $commands): array => $commands->fusionLocate('device-1'), ['name' => 'fusion_locate']],
+        ];
+
         $mock = new MockHandler(array_fill(
             0,
-            5,
+            count($cases),
             new Response(200, ['Content-Type' => 'application/json'], '{"status":"queued","code":202}')
         ));
         $history = [];
@@ -248,21 +294,11 @@ final class VegoClientResourcesTest extends TestCase
             ]),
         ]);
 
-        $client->commands()->unlock('device-1', userId: 42);
-        $client->commands()->lock('device-1');
-        $client->commands()->unlockExternal('device-1', 'helmet');
-        $client->commands()->lockExternal('device-1', 'battery');
-        $client->commands()->batterySwap('device-1', 'unlock');
+        foreach ($cases as [$call]) {
+            $call($client->commands());
+        }
 
-        $expected = [
-            ['name' => 'unlock', 'user_id' => 42],
-            ['name' => 'lock'],
-            ['name' => 'unlock_external', 'target' => 'helmet'],
-            ['name' => 'lock_external', 'target' => 'battery'],
-            ['name' => 'battery_swap', 'operation' => 'unlock'],
-        ];
-
-        foreach ($expected as $idx => $command) {
+        foreach ($cases as $idx => [, $command]) {
             $body = json_decode((string) $history[$idx]['request']->getBody(), true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame('device-1', $body['device_id']);
             foreach ($command as $key => $value) {
@@ -270,5 +306,13 @@ final class VegoClientResourcesTest extends TestCase
             }
             $this->assertArrayHasKey('idempotency_key', $body['command']);
         }
+
+        $matrixPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'contract-tests' . DIRECTORY_SEPARATOR . 'command-matrix.json';
+        $matrix = json_decode((string) file_get_contents($matrixPath), true, flags: JSON_THROW_ON_ERROR);
+        $covered = array_map(static fn (array $case): string => $case[1]['name'], $cases);
+        $supported = $matrix['hardware_supported_commands'];
+        sort($covered);
+        sort($supported);
+        $this->assertSame($supported, $covered);
     }
 }

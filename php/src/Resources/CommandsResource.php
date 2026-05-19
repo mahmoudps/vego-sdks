@@ -133,4 +133,264 @@ final class CommandsResource
     {
         return $this->dispatch($deviceId, ['name' => 'lock_external', 'target' => $target]);
     }
+
+    /** @return array<string,mixed> */
+    public function queryExternalState(string $deviceId, string $target): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'query_external_state', 'target' => $target]);
+    }
+
+    /** @return array<string,mixed> */
+    public function wifiLocate(string $deviceId, int $mode = 0, int $scanSeconds = 3): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'wifi_locate',
+            'mode' => $mode,
+            'scan_seconds' => $scanSeconds,
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    public function setTracking(
+        string $deviceId,
+        bool $trackingEnabled = true,
+        int $lockIntervalSec = 0,
+        int $unlockIntervalSec = 60,
+        int $backupIntervalSec = 240,
+        int $periodPosGapMin = 60,
+    ): array {
+        return $this->dispatch($deviceId, [
+            'name' => 'set_tracking',
+            'tracking_enabled' => $trackingEnabled,
+            'lock_interval_sec' => $lockIntervalSec,
+            'unlock_interval_sec' => $unlockIntervalSec,
+            'backup_interval_sec' => $backupIntervalSec,
+            'period_pos_gap_min' => $periodPosGapMin,
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    public function getStatus(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'get_status']);
+    }
+
+    /** @return array<string,mixed> */
+    public function getFirmware(string $deviceId, string $target = 'iot'): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'get_firmware', 'target' => $target]);
+    }
+
+    /** @return array<string,mixed> */
+    public function getIccid(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'get_iccid']);
+    }
+
+    /** @return array<string,mixed> */
+    public function getBleMac(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'get_ble_mac']);
+    }
+
+    /** @return array<string,mixed> */
+    public function setBleKey(string $deviceId, string $key): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'set_ble_key', 'key' => $key]);
+    }
+
+    /** @return array<string,mixed> */
+    public function setBleName(string $deviceId, string $bleName): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'set_ble_name', 'ble_name' => $bleName]);
+    }
+
+    /** @return array<string,mixed> */
+    public function setAudio(string $deviceId, bool $enable = true, int $volume = 10, string $mask = '1111111111111'): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'set_audio',
+            'enable' => $enable,
+            'volume' => $volume,
+            'mask' => $mask,
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    public function setHeartbeat(string $deviceId, int $intervalSec = 240): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'set_heartbeat', 'interval_sec' => $intervalSec]);
+    }
+
+    /**
+     * @param array<string,mixed> $options
+     * @return array<string,mixed>
+     */
+    public function setNetwork(string $deviceId, string $serverAddr, int $serverPort, array $options = []): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'set_network',
+            'server_addr' => $serverAddr,
+            'server_port' => $serverPort,
+            'apn_name' => $options['apn_name'] ?? '',
+            'apn_user' => $options['apn_user'] ?? '',
+            'apn_password' => $options['apn_password'] ?? '',
+            'login_name' => $options['login_name'] ?? '',
+            'login_password' => $options['login_password'] ?? '',
+        ]);
+    }
+
+    /**
+     * @param array<string,mixed> $options
+     * @return array<string,mixed>
+     */
+    public function setGlobal(string $deviceId, array $options = []): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'set_global',
+            'unlock_report_enable' => $options['unlock_report_enable'] ?? false,
+            'unlock_report_gap_sec' => $options['unlock_report_gap_sec'] ?? 10,
+            'movement_alarm_enable' => $options['movement_alarm_enable'] ?? true,
+            'movement_sensitivity' => $options['movement_sensitivity'] ?? 2,
+            'geofence_enable' => $options['geofence_enable'] ?? true,
+            'geofence_unlock_only' => $options['geofence_unlock_only'] ?? true,
+            'beacon_scan_enable' => $options['beacon_scan_enable'] ?? false,
+        ]);
+    }
+
+    /**
+     * @param array<string,mixed> $options
+     * @return array<string,mixed>
+     */
+    public function setEcu(string $deviceId, array $options = []): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'set_ecu'] + $options);
+    }
+
+    /** @return array<string,mixed> */
+    public function setRfid(string $deviceId, string $operation, bool $enableReader = true, ?string $cardId = null): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'set_rfid',
+            'operation' => $operation,
+            'enable_reader' => $enableReader,
+            'card_id' => $cardId,
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    public function powerOff(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'power_off']);
+    }
+
+    /** @return array<string,mixed> */
+    public function reboot(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'reboot']);
+    }
+
+    /** @return array<string,mixed> */
+    public function transparent(string $deviceId, string $dstId, string $index, array $options = []): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'transparent',
+            'dst_id' => $dstId,
+            'index' => $index,
+            'rw_flag' => $options['rw_flag'] ?? 0,
+            'payload_hex' => $options['payload_hex'] ?? '',
+            'cmd' => $options['cmd'] ?? null,
+            'sub_index' => $options['sub_index'] ?? null,
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    public function iotCfgReset(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'iot_cfg_reset']);
+    }
+
+    /** @return array<string,mixed> */
+    public function moveVehicle(string $deviceId, bool $enable = true): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'move_vehicle', 'enable' => $enable]);
+    }
+
+    /** @return array<string,mixed> */
+    public function beaconValidate(string $deviceId, string $result = 'valid'): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'beacon_validate', 'result' => $result]);
+    }
+
+    /** @return array<string,mixed> */
+    public function queryBeacons(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'query_beacons']);
+    }
+
+    /** @return array<string,mixed> */
+    public function otaStart(string $deviceId, string $firmwareImageId, array $options = []): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'ota_start',
+            'firmware_image_id' => $firmwareImageId,
+            'update_type' => $options['update_type'] ?? 'iot',
+            'sub_type' => $options['sub_type'] ?? 0,
+            'timeout_sec' => $options['timeout_sec'] ?? 300,
+            'firmware_url' => $options['firmware_url'] ?? null,
+            'checksum' => $options['checksum'] ?? null,
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    public function otaStop(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'ota_stop']);
+    }
+
+    /** @return array<string,mixed> */
+    public function rfidAdminCard(string $deviceId, string $operation, ?string $cardId = null): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'rfid_admin_card',
+            'operation' => $operation,
+            'card_id' => $cardId,
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    public function geofenceAcc(string $deviceId, bool $enable): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'geofence_acc', 'enable' => $enable]);
+    }
+
+    /** @return array<string,mixed> */
+    public function pauseRide(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'pause_ride']);
+    }
+
+    /** @return array<string,mixed> */
+    public function resumeRide(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'resume_ride']);
+    }
+
+    /** @return array<string,mixed> */
+    public function forceUnlock(string $deviceId, string $reason): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'force_unlock', 'reason' => $reason]);
+    }
+
+    /** @return array<string,mixed> */
+    public function armAntitheft(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'arm_antitheft']);
+    }
+
+    /** @return array<string,mixed> */
+    public function fusionLocate(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'fusion_locate']);
+    }
 }

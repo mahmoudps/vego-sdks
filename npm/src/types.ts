@@ -335,18 +335,140 @@ export interface UnlockCommand extends CommandBase {
 
 export interface LockCommand extends CommandBase { name: "lock" }
 export interface LocateCommand extends CommandBase { name: "locate" }
+export type ExternalLockTarget = "battery" | "cable" | "helmet" | "hub";
+export type ExternalStateTarget = ExternalLockTarget | "oc33_cable";
+export type FirmwareTarget = "iot" | "cable_lock" | "ble" | "ecu";
+export type LightState = "off" | "on" | "flash";
+
 export interface RingCommand extends CommandBase { name: "ring"; times?: number }
 export interface PowerOffCommand extends CommandBase { name: "power_off" }
 export interface RebootCommand extends CommandBase { name: "reboot" }
+export interface QueryExternalStateCommand extends CommandBase {
+  name: "query_external_state";
+  target: ExternalStateTarget;
+}
+export interface WifiLocateCommand extends CommandBase {
+  name: "wifi_locate";
+  mode?: 0 | 1 | 2 | 3;
+  scan_seconds?: number;
+}
+export interface SetTrackingCommand extends CommandBase {
+  name: "set_tracking";
+  tracking_enabled?: boolean;
+  lock_interval_sec?: number;
+  unlock_interval_sec?: number;
+  backup_interval_sec?: number;
+  period_pos_gap_min?: number;
+}
+export interface GetStatusCommand extends CommandBase { name: "get_status" }
+export interface GetFirmwareCommand extends CommandBase {
+  name: "get_firmware";
+  target?: FirmwareTarget;
+}
+export interface GetIccidCommand extends CommandBase { name: "get_iccid" }
+export interface GetBleMacCommand extends CommandBase { name: "get_ble_mac" }
+export interface SetBleKeyCommand extends CommandBase {
+  name: "set_ble_key";
+  key: string;
+}
+export interface SetBleNameCommand extends CommandBase {
+  name: "set_ble_name";
+  ble_name: string;
+}
+export interface SetAudioCommand extends CommandBase {
+  name: "set_audio";
+  enable?: boolean;
+  volume?: number;
+  mask?: string;
+}
+export interface SetHeartbeatCommand extends CommandBase {
+  name: "set_heartbeat";
+  interval_sec?: number;
+}
+export interface SetNetworkCommand extends CommandBase {
+  name: "set_network";
+  server_addr: string;
+  server_port: number;
+  apn_name?: string;
+  apn_user?: string;
+  apn_password?: string;
+  login_name?: string;
+  login_password?: string;
+}
+export interface SetGlobalCommand extends CommandBase {
+  name: "set_global";
+  unlock_report_enable?: boolean;
+  unlock_report_gap_sec?: number;
+  movement_alarm_enable?: boolean;
+  movement_sensitivity?: 1 | 2 | 3;
+  geofence_enable?: boolean;
+  geofence_unlock_only?: boolean;
+  beacon_scan_enable?: boolean;
+}
+export interface SetEcuCommand extends CommandBase {
+  name: "set_ecu";
+  speed_mode?: 1 | 2 | 3;
+  low_speed_kmh?: number;
+  mid_speed_kmh?: number;
+  high_speed_kmh?: number;
+  imperial_units?: boolean;
+  cruise_control?: boolean;
+  assist_enable?: boolean;
+  climb_enable?: boolean;
+  lock_motor?: boolean;
+  shift_gears?: boolean;
+  control_led?: boolean;
+  startup_mode?: 0 | 1 | 2;
+  qrcode?: string | null;
+}
 export interface VoicePromptCommand extends CommandBase {
   name: "voice_prompt";
   voice_id: string | number;
 }
-export type LightState = "off" | "on" | "flash";
 export interface SetLedCommand extends CommandBase {
   name: "set_led";
   head_light?: LightState;
   rear_light?: LightState;
+}
+export interface SetRfidCommand extends CommandBase {
+  name: "set_rfid";
+  operation: "add_by_id" | "add_by_swipe" | "delete" | "delete_all" | "disable";
+  enable_reader?: boolean;
+  card_id?: string | null;
+}
+export interface TransparentCommand extends CommandBase {
+  name: "transparent";
+  dst_id: string;
+  cmd?: string | null;
+  index: string;
+  sub_index?: string | null;
+  rw_flag?: 0 | 1;
+  payload_hex?: string;
+}
+export interface IotCfgResetCommand extends CommandBase { name: "iot_cfg_reset" }
+export interface MoveVehicleCommand extends CommandBase {
+  name: "move_vehicle";
+  enable?: boolean;
+}
+export interface BeaconValidateCommand extends CommandBase {
+  name: "beacon_validate";
+  result?: "valid" | "invalid_mac" | "time_error" | "rescan" | "stop";
+}
+export interface QueryBeaconsCommand extends CommandBase { name: "query_beacons" }
+export interface OtaStartCommand extends CommandBase {
+  name: "ota_start";
+  firmware_image_id: UUID;
+  update_type?: "iot" | "ecu" | "ble" | "bms" | "battery_lock" | "cable_lock" | "helmet_lock" | "hub_lock";
+  sub_type?: number;
+  timeout_sec?: number;
+  firmware_url?: string | null;
+  checksum?: string | null;
+}
+export interface OtaStopCommand extends CommandBase { name: "ota_stop" }
+export interface RfidAdminCardCommand extends CommandBase {
+  name: "rfid_admin_card";
+  operation: "set" | "query" | "remove";
+  card_id?: string | null;
 }
 export interface QueryParamCommand extends CommandBase {
   name: "query_param";
@@ -374,21 +496,26 @@ export interface ArmAntitheftCommand extends CommandBase { name: "arm_antitheft"
 export interface FusionLocateCommand extends CommandBase { name: "fusion_locate" }
 export interface UnlockExternalCommand extends CommandBase {
   name: "unlock_external";
-  target: "battery" | "cable" | "helmet" | "hub";
+  target: ExternalLockTarget;
 }
 export interface LockExternalCommand extends CommandBase {
   name: "lock_external";
-  target: "battery" | "cable" | "helmet" | "hub";
+  target: ExternalLockTarget;
 }
 
 export type CanonicalCommand =
-  | UnlockCommand | LockCommand | LocateCommand | RingCommand
-  | PowerOffCommand | RebootCommand
-  | VoicePromptCommand | SetLedCommand | QueryParamCommand | SetParamCommand
+  | UnlockCommand | LockCommand | UnlockExternalCommand | LockExternalCommand
+  | QueryExternalStateCommand | LocateCommand | WifiLocateCommand
+  | SetTrackingCommand | RingCommand | GetStatusCommand | GetFirmwareCommand
+  | GetIccidCommand | GetBleMacCommand | SetBleKeyCommand | SetBleNameCommand
+  | SetAudioCommand | SetHeartbeatCommand | SetNetworkCommand | SetGlobalCommand
+  | SetEcuCommand | SetLedCommand | SetRfidCommand | PowerOffCommand | RebootCommand
+  | TransparentCommand | IotCfgResetCommand | MoveVehicleCommand
+  | BeaconValidateCommand | QueryBeaconsCommand | OtaStartCommand | OtaStopCommand
+  | RfidAdminCardCommand | VoicePromptCommand | QueryParamCommand | SetParamCommand
   | GeofenceAccCommand | BatterySwapCommand
   | PauseRideCommand | ResumeRideCommand | ForceUnlockCommand
   | ArmAntitheftCommand | FusionLocateCommand
-  | UnlockExternalCommand | LockExternalCommand
   // Fallback so callers can dispatch any future command without a SDK bump.
   | (CommandBase & Record<string, unknown>);
 

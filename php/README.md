@@ -6,7 +6,7 @@ Official PHP SDK for the Vego IoT Engine — a typed REST + WebSocket client for
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![php](https://img.shields.io/badge/php-%E2%89%A58.1-777bb4)
 
-Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP, future plug-ins). PHP 8.1+. Built on Guzzle for REST; WebSocket streaming uses the optional `ratchet/pawl` dependency.
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-ins). PHP 8.1+. Built on Guzzle for REST; WebSocket streaming uses the optional `ratchet/pawl` dependency.
 
 ## Installation
 
@@ -24,7 +24,7 @@ Early adopter / pre-Packagist install — pin the public SDK repo tag and
 point Composer at the checked-out package path:
 
 ```bash
-git clone --branch sdks-v0.1.3 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.1.4 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json
@@ -109,6 +109,16 @@ $rows = $vego->request('GET', '/api/v1/admin/audit', [
     'query' => ['since' => '2026-05-01T00:00:00Z'],
 ]);
 ```
+
+## Command compatibility
+
+`commands()` includes shorthand helpers for every hardware-supported
+canonical command in
+[`../contract-tests/command-matrix.json`](../contract-tests/command-matrix.json).
+Use the live engine `/api/v1/vendors` and `/api/v1/canonical/schemas`
+responses to decide which helpers are valid for a selected adapter,
+device kind, and transport. Helper availability does not bypass the
+backend adapter `supports(...)` check.
 
 ## WebSocket streaming
 

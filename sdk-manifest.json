@@ -1,36 +1,36 @@
 {
-  "latest": "0.1.3",
-  "tag": "sdks-v0.1.3",
+  "latest": "0.1.4",
+  "tag": "sdks-v0.1.4",
   "repository": "https://github.com/mahmoudps/vego-sdks",
   "archives": {
-    "zip": "https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.3.zip",
-    "tar.gz": "https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.3.tar.gz"
+    "zip": "https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.4.zip",
+    "tar.gz": "https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.4.tar.gz"
   },
   "packages": {
     "npm": {
       "name": "@vego/iot-sdk",
       "path": "npm",
-      "version": "0.1.3"
+      "version": "0.1.4"
     },
     "php": {
       "name": "vego/iot-sdk",
       "path": "php",
-      "version": "0.1.3"
+      "version": "0.1.4"
     },
     "laravel": {
       "name": "vego/iot-laravel",
       "path": "laravel",
-      "version": "0.1.3"
+      "version": "0.1.4"
     },
     "flutter": {
       "name": "vego_iot",
       "path": "flutter",
-      "version": "0.1.3"
+      "version": "0.1.4"
     },
     "python": {
       "name": "vego-iot-sdk",
       "path": "python",
-      "version": "0.1.3"
+      "version": "0.1.4"
     }
   }
 }

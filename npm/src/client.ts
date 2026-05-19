@@ -20,15 +20,18 @@ import type {
   DeviceSession,
   DeviceSummary,
   DevicesQuery,
+  ExternalStateTarget,
   EventsQuery,
+  FirmwareTarget,
   FirmwareImage,
   LightState,
   LockExternalCommand,
+  OtaStartCommand,
   OtaJob,
   SimRun,
   SimSpawnRequest,
-  UnlockCommand,
   UnlockExternalCommand,
+  UnlockCommand,
   UUID,
   VendorAdapter,
   VendorCatalog,
@@ -63,6 +66,10 @@ export interface VegoClientOptions {
   /** Called with ``(req, res)`` after every request — handy for tracing. */
   onResponse?: (req: { method: string; url: string }, res: Response) => void;
 }
+
+export type CommandDispatchOptions = {
+  transport?: "tcp" | "tcp_binary" | "mqtt" | "ble";
+};
 
 export class VegoClient {
   readonly baseUrl: string;
@@ -268,13 +275,21 @@ class DevicesResource {
 class CommandsResource {
   constructor(private readonly c: VegoClient) {}
 
+  private run(
+    device_id: UUID,
+    command: CanonicalCommand,
+    opts: CommandDispatchOptions = {},
+  ): Promise<CommandAck> {
+    return this.dispatch(device_id, command, { transport: opts.transport });
+  }
+
   /** POST /api/v1/commands — dispatch a canonical command. The SDK
    * synthesises an idempotency_key when the caller omits it so retries
    * are safe. */
   async dispatch(
     device_id: UUID,
     command: CanonicalCommand,
-    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+    opts: CommandDispatchOptions = {},
   ): Promise<CommandAck> {
     const body = {
       device_id,
@@ -289,7 +304,7 @@ class CommandsResource {
 
   unlock(
     device_id: UUID,
-    opts: { userId?: number; resetRideTime?: boolean; transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+    opts: CommandDispatchOptions & { userId?: number; resetRideTime?: boolean } = {},
   ): Promise<CommandAck> {
     const cmd: UnlockCommand = {
       name: "unlock",
@@ -301,33 +316,220 @@ class CommandsResource {
 
   lock(
     device_id: UUID,
-    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+    opts: CommandDispatchOptions = {},
   ): Promise<CommandAck> {
-    return this.dispatch(device_id, { name: "lock" }, { transport: opts.transport });
+    return this.run(device_id, { name: "lock" }, opts);
   }
 
   unlockExternal(
     device_id: UUID,
     target: UnlockExternalCommand["target"],
-    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+    opts: CommandDispatchOptions = {},
   ): Promise<CommandAck> {
-    return this.dispatch(device_id, { name: "unlock_external", target }, { transport: opts.transport });
+    return this.run(device_id, { name: "unlock_external", target }, opts);
   }
 
   lockExternal(
     device_id: UUID,
     target: LockExternalCommand["target"],
-    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+    opts: CommandDispatchOptions = {},
   ): Promise<CommandAck> {
-    return this.dispatch(device_id, { name: "lock_external", target }, { transport: opts.transport });
+    return this.run(device_id, { name: "lock_external", target }, opts);
+  }
+
+  queryExternalState(
+    device_id: UUID,
+    target: ExternalStateTarget,
+    opts: CommandDispatchOptions = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "query_external_state", target }, opts);
+  }
+
+  locate(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "locate" }, opts);
+  }
+
+  wifiLocate(
+    device_id: UUID,
+    opts: CommandDispatchOptions & { mode?: 0 | 1 | 2 | 3; scanSeconds?: number } = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "wifi_locate", mode: opts.mode, scan_seconds: opts.scanSeconds }, opts);
+  }
+
+  setTracking(
+    device_id: UUID,
+    opts: CommandDispatchOptions & {
+      trackingEnabled?: boolean;
+      lockIntervalSec?: number;
+      unlockIntervalSec?: number;
+      backupIntervalSec?: number;
+      periodPosGapMin?: number;
+    } = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, {
+      name: "set_tracking",
+      tracking_enabled: opts.trackingEnabled,
+      lock_interval_sec: opts.lockIntervalSec,
+      unlock_interval_sec: opts.unlockIntervalSec,
+      backup_interval_sec: opts.backupIntervalSec,
+      period_pos_gap_min: opts.periodPosGapMin,
+    }, opts);
+  }
+
+  ring(
+    device_id: UUID,
+    opts: CommandDispatchOptions & { times?: number } = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "ring", times: opts.times }, opts);
+  }
+
+  getStatus(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "get_status" }, opts);
+  }
+
+  getFirmware(
+    device_id: UUID,
+    target: FirmwareTarget = "iot",
+    opts: CommandDispatchOptions = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "get_firmware", target }, opts);
+  }
+
+  getIccid(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "get_iccid" }, opts);
+  }
+
+  getBleMac(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "get_ble_mac" }, opts);
+  }
+
+  setBleKey(device_id: UUID, key: string, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "set_ble_key", key }, opts);
+  }
+
+  setBleName(device_id: UUID, bleName: string, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "set_ble_name", ble_name: bleName }, opts);
+  }
+
+  setAudio(
+    device_id: UUID,
+    opts: CommandDispatchOptions & { enable?: boolean; volume?: number; mask?: string } = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "set_audio", enable: opts.enable, volume: opts.volume, mask: opts.mask }, opts);
+  }
+
+  setHeartbeat(
+    device_id: UUID,
+    intervalSec: number,
+    opts: CommandDispatchOptions = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "set_heartbeat", interval_sec: intervalSec }, opts);
+  }
+
+  setNetwork(
+    device_id: UUID,
+    body: {
+      serverAddr: string;
+      serverPort: number;
+      apnName?: string;
+      apnUser?: string;
+      apnPassword?: string;
+      loginName?: string;
+      loginPassword?: string;
+    },
+    opts: CommandDispatchOptions = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, {
+      name: "set_network",
+      server_addr: body.serverAddr,
+      server_port: body.serverPort,
+      apn_name: body.apnName,
+      apn_user: body.apnUser,
+      apn_password: body.apnPassword,
+      login_name: body.loginName,
+      login_password: body.loginPassword,
+    }, opts);
+  }
+
+  setGlobal(
+    device_id: UUID,
+    opts: CommandDispatchOptions & {
+      unlockReportEnable?: boolean;
+      unlockReportGapSec?: number;
+      movementAlarmEnable?: boolean;
+      movementSensitivity?: 1 | 2 | 3;
+      geofenceEnable?: boolean;
+      geofenceUnlockOnly?: boolean;
+      beaconScanEnable?: boolean;
+    } = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, {
+      name: "set_global",
+      unlock_report_enable: opts.unlockReportEnable,
+      unlock_report_gap_sec: opts.unlockReportGapSec,
+      movement_alarm_enable: opts.movementAlarmEnable,
+      movement_sensitivity: opts.movementSensitivity,
+      geofence_enable: opts.geofenceEnable,
+      geofence_unlock_only: opts.geofenceUnlockOnly,
+      beacon_scan_enable: opts.beaconScanEnable,
+    }, opts);
+  }
+
+  setEcu(
+    device_id: UUID,
+    opts: CommandDispatchOptions & {
+      speedMode?: 1 | 2 | 3;
+      lowSpeedKmh?: number;
+      midSpeedKmh?: number;
+      highSpeedKmh?: number;
+      imperialUnits?: boolean;
+      cruiseControl?: boolean;
+      assistEnable?: boolean;
+      climbEnable?: boolean;
+      lockMotor?: boolean;
+      shiftGears?: boolean;
+      controlLed?: boolean;
+      startupMode?: 0 | 1 | 2;
+      qrcode?: string | null;
+    } = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, {
+      name: "set_ecu",
+      speed_mode: opts.speedMode,
+      low_speed_kmh: opts.lowSpeedKmh,
+      mid_speed_kmh: opts.midSpeedKmh,
+      high_speed_kmh: opts.highSpeedKmh,
+      imperial_units: opts.imperialUnits,
+      cruise_control: opts.cruiseControl,
+      assist_enable: opts.assistEnable,
+      climb_enable: opts.climbEnable,
+      lock_motor: opts.lockMotor,
+      shift_gears: opts.shiftGears,
+      control_led: opts.controlLed,
+      startup_mode: opts.startupMode,
+      qrcode: opts.qrcode,
+    }, opts);
+  }
+
+  setRfid(
+    device_id: UUID,
+    operation: "add_by_id" | "add_by_swipe" | "delete" | "delete_all" | "disable",
+    opts: CommandDispatchOptions & { enableReader?: boolean; cardId?: string | null } = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, {
+      name: "set_rfid",
+      operation,
+      enable_reader: opts.enableReader,
+      card_id: opts.cardId,
+    }, opts);
   }
 
   batterySwap(
     device_id: UUID,
     operation: "unlock" | "lock",
-    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+    opts: CommandDispatchOptions = {},
   ): Promise<CommandAck> {
-    return this.dispatch(device_id, { name: "battery_swap", operation }, { transport: opts.transport });
+    return this.run(device_id, { name: "battery_swap", operation }, opts);
   }
 
   /** M131/Omni light control. Use `set_param` only for TBIT parameter bags. */
@@ -335,13 +537,135 @@ class CommandsResource {
     device_id: UUID,
     headLight: LightState = "on",
     rearLight: LightState = "off",
-    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+    opts: CommandDispatchOptions = {},
   ): Promise<CommandAck> {
-    return this.dispatch(device_id, {
+    return this.run(device_id, {
       name: "set_led",
       head_light: headLight,
       rear_light: rearLight,
     }, opts);
+  }
+
+  powerOff(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "power_off" }, opts);
+  }
+
+  reboot(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "reboot" }, opts);
+  }
+
+  transparent(
+    device_id: UUID,
+    body: {
+      dstId: string;
+      index: string;
+      rwFlag?: 0 | 1;
+      payloadHex?: string;
+      cmd?: string | null;
+      subIndex?: string | null;
+    },
+    opts: CommandDispatchOptions = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, {
+      name: "transparent",
+      dst_id: body.dstId,
+      index: body.index,
+      rw_flag: body.rwFlag,
+      payload_hex: body.payloadHex,
+      cmd: body.cmd,
+      sub_index: body.subIndex,
+    }, opts);
+  }
+
+  iotCfgReset(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "iot_cfg_reset" }, opts);
+  }
+
+  moveVehicle(
+    device_id: UUID,
+    opts: CommandDispatchOptions & { enable?: boolean } = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "move_vehicle", enable: opts.enable }, opts);
+  }
+
+  beaconValidate(
+    device_id: UUID,
+    result: "valid" | "invalid_mac" | "time_error" | "rescan" | "stop" = "valid",
+    opts: CommandDispatchOptions = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "beacon_validate", result }, opts);
+  }
+
+  queryBeacons(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "query_beacons" }, opts);
+  }
+
+  otaStart(
+    device_id: UUID,
+    firmwareImageId: UUID,
+    opts: CommandDispatchOptions & Omit<OtaStartCommand, "name" | "firmware_image_id"> = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, {
+      name: "ota_start",
+      firmware_image_id: firmwareImageId,
+      update_type: opts.update_type,
+      sub_type: opts.sub_type,
+      timeout_sec: opts.timeout_sec,
+      firmware_url: opts.firmware_url,
+      checksum: opts.checksum,
+    }, opts);
+  }
+
+  otaStop(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "ota_stop" }, opts);
+  }
+
+  rfidAdminCard(
+    device_id: UUID,
+    operation: "set" | "query" | "remove",
+    opts: CommandDispatchOptions & { cardId?: string | null } = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "rfid_admin_card", operation, card_id: opts.cardId }, opts);
+  }
+
+  voicePrompt(
+    device_id: UUID,
+    voiceId: string | number,
+    opts: CommandDispatchOptions = {},
+  ): Promise<CommandAck> {
+    return this.run(device_id, { name: "voice_prompt", voice_id: voiceId }, opts);
+  }
+
+  queryParam(device_id: UUID, parameters: string[], opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "query_param", parameters }, opts);
+  }
+
+  setParam(device_id: UUID, values: Record<string, string>, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "set_param", values }, opts);
+  }
+
+  geofenceAcc(device_id: UUID, enable: boolean, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "geofence_acc", enable }, opts);
+  }
+
+  pauseRide(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "pause_ride" }, opts);
+  }
+
+  resumeRide(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "resume_ride" }, opts);
+  }
+
+  forceUnlock(device_id: UUID, reason: string, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "force_unlock", reason }, opts);
+  }
+
+  armAntitheft(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "arm_antitheft" }, opts);
+  }
+
+  fusionLocate(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "fusion_locate" }, opts);
   }
 
   /** GET /api/v1/canonical/schemas — JSON-Schema definitions for every

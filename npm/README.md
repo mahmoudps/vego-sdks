@@ -6,7 +6,7 @@ Official TypeScript / JavaScript SDK for the Vego IoT Engine — a typed REST + 
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen)
 
-Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP, future plug-ins). Works in browsers, Node 18+, Deno, Bun, and Cloudflare Workers. Zero runtime dependencies.
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-ins). Works in browsers, Node 18+, Deno, Bun, and Cloudflare Workers. Zero runtime dependencies.
 
 ## Installation
 
@@ -21,7 +21,7 @@ pnpm add @vego/iot-sdk
 Early adopter / pre-publish install — fetch directly from the public SDK repo:
 
 ```bash
-npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.3.tar.gz
+npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.4.tar.gz
 ```
 
 Pin release tags for production. Current release metadata is in
@@ -104,6 +104,16 @@ const rows = await vego.request<MyShape>("GET", "/api/v1/admin/audit", {
   query: { since: "2026-05-01T00:00:00Z" },
 });
 ```
+
+## Command compatibility
+
+`vego.commands` includes typed helpers for every hardware-supported
+canonical command in the release matrix
+[`../contract-tests/command-matrix.json`](../contract-tests/command-matrix.json).
+Use the live engine `/api/v1/vendors` and `/api/v1/canonical/schemas`
+responses to decide which helpers are valid for a specific adapter,
+device kind, and transport. Helper availability does not override the
+backend adapter `supports(...)` check.
 
 ## WebSocket streaming
 

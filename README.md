@@ -1,6 +1,6 @@
 # Vego IoT SDKs
 
-Official client libraries for the **Vego IoT Engine** — a universal, vendor-agnostic IoT control plane covering Omni (MQTT + TCP + BLE) and TBIT (binary TCP) hardware, with plug-in slots for any future vendor.
+Official client libraries for the **Vego IoT Engine** — a universal, vendor-agnostic IoT control plane covering Omni (MQTT + TCP + BLE) and TBIT (binary TCP + MQTT) hardware, with plug-in slots for any future vendor.
 
 Every SDK speaks the same wire contract: REST over HTTPS at
 `/api/v1/*`, streaming over WSS at `/ws`, signed outbound webhooks, and
@@ -12,10 +12,10 @@ JWT-bearer plus long-lived API keys (`vego_iot_...`) — both ride
 
 | Field | Value |
 | ----- | ----- |
-| SDK version | `0.1.3` |
-| Release tag | `sdks-v0.1.3` |
-| ZIP archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.3.zip> |
-| tar.gz archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.3.tar.gz> |
+| SDK version | `0.1.4` |
+| Release tag | `sdks-v0.1.4` |
+| ZIP archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.4.zip> |
+| tar.gz archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.4.tar.gz> |
 | Machine manifest | [`sdk-manifest.json`](./sdk-manifest.json) |
 
 Production integrations should pin a release tag. Tracking `main` is
@@ -56,6 +56,25 @@ battery, charging, signal, GPS, ride state, and alarms across all
 supported device adapters. Command success is not implied by request or
 ack frames; integrations should wait for the reported twin patch when
 physical confirmation matters.
+
+## Command compatibility
+
+The SDKs expose helpers for every canonical command that has at least one
+hardware adapter in the engine, currently tracked by
+[`contract-tests/command-matrix.json`](./contract-tests/command-matrix.json).
+That release matrix is generated from the engine command SSOT and adapter
+`supports(...)` contracts; it is a coverage gate, not a permission system.
+
+Per-device command availability must still be resolved from the live
+engine through `/api/v1/vendors` and `/api/v1/canonical/schemas`. A helper
+being present only means the wire shape is canonical and typo-safe. It
+does not mean an Omni, TBIT, TCP, MQTT, BLE, scooter, ebike, battery, or
+lock adapter supports that command for the selected device.
+
+Applications must keep dangerous commands such as `set_network`,
+`power_off`, `reboot`, `iot_cfg_reset`, `transparent`, `ota_start`,
+`force_unlock`, and `geofence_acc` behind their own authorization,
+confirmation, audit, and physical-verification policy.
 
 Pick a stack-specific quickstart:
 

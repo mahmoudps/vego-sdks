@@ -360,6 +360,55 @@ async def test_commands_set_led_sends_m131_light_command(base_url: str) -> None:
     [
         ("unlock", {"user_id": 42}, {"name": "unlock", "user_id": 42}),
         ("lock", {}, {"name": "lock"}),
+        ("query_external_state", {"target": "oc33_cable"}, {"name": "query_external_state", "target": "oc33_cable"}),
+        ("locate", {}, {"name": "locate"}),
+        ("wifi_locate", {"scan_seconds": 5}, {"name": "wifi_locate", "scan_seconds": 5}),
+        ("set_tracking", {"unlock_interval_sec": 30}, {"name": "set_tracking", "unlock_interval_sec": 30}),
+        ("ring", {"times": 2}, {"name": "ring", "times": 2}),
+        ("get_status", {}, {"name": "get_status"}),
+        ("get_firmware", {"target": "cable_lock"}, {"name": "get_firmware", "target": "cable_lock"}),
+        ("get_iccid", {}, {"name": "get_iccid"}),
+        ("get_ble_mac", {}, {"name": "get_ble_mac"}),
+        ("set_ble_key", {"key": "ABCDEFGH"}, {"name": "set_ble_key", "key": "ABCDEFGH"}),
+        ("set_ble_name", {"ble_name": "VEGO"}, {"name": "set_ble_name", "ble_name": "VEGO"}),
+        ("set_audio", {"volume": 11}, {"name": "set_audio", "volume": 11}),
+        ("set_heartbeat", {"interval_sec": 120}, {"name": "set_heartbeat", "interval_sec": 120}),
+        (
+            "set_network",
+            {"server_addr": "iot.vego.sa", "server_port": 1883},
+            {"name": "set_network", "server_addr": "iot.vego.sa", "server_port": 1883},
+        ),
+        ("set_global", {"movement_sensitivity": 3}, {"name": "set_global", "movement_sensitivity": 3}),
+        ("set_ecu", {"speed_mode": 2}, {"name": "set_ecu", "speed_mode": 2}),
+        ("set_led", {"head_light": "on"}, {"name": "set_led", "head_light": "on", "rear_light": "off"}),
+        (
+            "set_rfid",
+            {"operation": "add_by_id", "card_id": "A1B2C3D4"},
+            {"name": "set_rfid", "operation": "add_by_id", "card_id": "A1B2C3D4"},
+        ),
+        ("power_off", {}, {"name": "power_off"}),
+        ("reboot", {}, {"name": "reboot"}),
+        ("transparent", {"dst_id": "01", "index": "1000"}, {"name": "transparent", "dst_id": "01", "index": "1000"}),
+        ("iot_cfg_reset", {}, {"name": "iot_cfg_reset"}),
+        ("move_vehicle", {"enable": False}, {"name": "move_vehicle", "enable": False}),
+        ("beacon_validate", {"result": "valid"}, {"name": "beacon_validate", "result": "valid"}),
+        ("query_beacons", {}, {"name": "query_beacons"}),
+        (
+            "ota_start",
+            {"firmware_image_id": "0190e000-0000-7000-8000-000000000002"},
+            {"name": "ota_start", "firmware_image_id": "0190e000-0000-7000-8000-000000000002"},
+        ),
+        ("ota_stop", {}, {"name": "ota_stop"}),
+        ("rfid_admin_card", {"operation": "query"}, {"name": "rfid_admin_card", "operation": "query"}),
+        ("voice_prompt", {"voice_id": "welcome"}, {"name": "voice_prompt", "voice_id": "welcome"}),
+        ("query_param", {"parameters": ["SOFTVERSION"]}, {"name": "query_param", "parameters": ["SOFTVERSION"]}),
+        ("set_param", {"values": {"POSITIONT": "60"}}, {"name": "set_param", "values": {"POSITIONT": "60"}}),
+        ("geofence_acc", {"enable": True}, {"name": "geofence_acc", "enable": True}),
+        ("pause_ride", {}, {"name": "pause_ride"}),
+        ("resume_ride", {}, {"name": "resume_ride"}),
+        ("force_unlock", {"reason": "qa verification"}, {"name": "force_unlock", "reason": "qa verification"}),
+        ("arm_antitheft", {}, {"name": "arm_antitheft"}),
+        ("fusion_locate", {}, {"name": "fusion_locate"}),
         (
             "unlock_external",
             {"target": "helmet"},
@@ -398,6 +447,59 @@ async def test_commands_helpers_send_canonical_names_unchanged(
     assert body["device_id"] == device_id
     assert body["command"] | expected == body["command"]
     assert isinstance(body["command"]["idempotency_key"], str)
+
+
+def test_command_helper_cases_cover_hardware_matrix() -> None:
+    import json
+    from pathlib import Path
+
+    matrix_path = Path(__file__).resolve().parents[2] / "contract-tests" / "command-matrix.json"
+    matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
+    covered = {
+        "unlock",
+        "lock",
+        "query_external_state",
+        "locate",
+        "wifi_locate",
+        "set_tracking",
+        "ring",
+        "get_status",
+        "get_firmware",
+        "get_iccid",
+        "get_ble_mac",
+        "set_ble_key",
+        "set_ble_name",
+        "set_audio",
+        "set_heartbeat",
+        "set_network",
+        "set_global",
+        "set_ecu",
+        "set_led",
+        "set_rfid",
+        "power_off",
+        "reboot",
+        "transparent",
+        "iot_cfg_reset",
+        "move_vehicle",
+        "beacon_validate",
+        "query_beacons",
+        "ota_start",
+        "ota_stop",
+        "rfid_admin_card",
+        "voice_prompt",
+        "query_param",
+        "set_param",
+        "geofence_acc",
+        "pause_ride",
+        "resume_ride",
+        "force_unlock",
+        "arm_antitheft",
+        "fusion_locate",
+        "unlock_external",
+        "lock_external",
+        "battery_swap",
+    }
+    assert covered == set(matrix["hardware_supported_commands"])
 
 
 # --- health probe used by the contract test ------------------------------
