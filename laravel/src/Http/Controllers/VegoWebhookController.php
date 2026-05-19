@@ -24,10 +24,11 @@ use Vego\Iot\Laravel\Events\VegoIotEvent;
  * Two events are dispatched per delivery:
  *
  *   - {@see VegoIotEvent}  — always, for every kind
- *   - {@see DeviceEvent}   — additionally, when `kind` starts with "device."
+ *   - {@see DeviceEvent}   — additionally, for device-scoped kinds
  *
  * Listeners can subscribe to either; the base class is best for catch-all
- * logging / analytics, the subclass for device-scoped business logic.
+ * logging / analytics, the subclass for device-scoped business logic
+ * including Device Twin reported-state patches.
  */
 final class VegoWebhookController
 {
@@ -57,9 +58,9 @@ final class VegoWebhookController
 
         // Always fan into the Laravel event bus. The base event covers the
         // catch-all case; the typed subclass fires when the kind matches a
-        // family we have a dedicated class for (currently device.*).
+        // family we have a dedicated class for.
         Event::dispatch(new VegoIotEvent($kind, $payload));
-        if (str_starts_with($kind, 'device.')) {
+        if (str_starts_with($kind, 'device.') || str_starts_with($kind, 'device_twin.')) {
             Event::dispatch(new DeviceEvent($kind, $payload));
         }
 

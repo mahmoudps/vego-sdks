@@ -19,13 +19,9 @@ Guard rails:
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable, Mapping
 from typing import (
     Any,
-    AsyncIterable,
-    AsyncIterator,
-    Awaitable,
-    Callable,
-    Mapping,
     TypeVar,
 )
 
@@ -89,4 +85,4 @@ async def collect(iterable: AsyncIterable[T], max: int | None = None) -> list[T]
     return out
 
 
-__all__ = ["paginate", "collect", "FetchPage"]
+__all__ = ["FetchPage", "collect", "paginate"]

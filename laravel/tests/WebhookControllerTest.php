@@ -77,6 +77,37 @@ final class WebhookControllerTest extends TestCase
         Event::assertNotDispatched(DeviceEvent::class);
     }
 
+    public function test_device_twin_reported_patch_dispatches_device_event(): void
+    {
+        Event::fake([VegoIotEvent::class, DeviceEvent::class]);
+
+        $payload = [
+            'kind' => 'device_twin.reported.patch',
+            'device_id' => 'dev-1',
+            'device_twin' => [
+                'reported' => [
+                    'headlight' => [
+                        'value' => 'on',
+                        'source' => ['kind' => 'user_behavior', 'time' => '2026-05-13T10:00:00Z'],
+                    ],
+                ],
+            ],
+            'patch' => ['headlight' => ['value' => 'on']],
+        ];
+        $body = json_encode($payload, JSON_THROW_ON_ERROR);
+
+        $this->call('POST', '/vego/webhook', [], [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_VEGO_SIGNATURE' => $this->sign($body),
+            ], $body)
+            ->assertNoContent();
+
+        Event::assertDispatched(DeviceEvent::class, function (DeviceEvent $e) {
+            return $e->deviceId() === 'dev-1'
+                && $e->deviceTwin()['reported']['headlight']['value'] === 'on';
+        });
+    }
+
     public function test_bad_signature_returns_401_and_no_event(): void
     {
         Event::fake([VegoIotEvent::class]);

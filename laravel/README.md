@@ -20,7 +20,7 @@ The service provider auto-registers via Laravel's package discovery — no manua
 Verified pre-launch install from a local SDK checkout:
 
 ```bash
-git clone --branch sdks-v0.1.2 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.1.3 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json
@@ -133,12 +133,15 @@ The facade re-exports every PHP SDK resource — see [`vego/iot-sdk`](../php) fo
 # Dispatch a canonical command by device UUID or IMEI
 php artisan vego:dispatch 8a3f1c20-… unlock --param=user_id=42
 php artisan vego:dispatch 862499071460100 voice_prompt --param=voice_id=welcome
-php artisan vego:dispatch 8a3f-… set_param --param=values=PULSE=120,MAXECUSPEED=25
+php artisan vego:dispatch 8a3f-… set_led --param=head_light=on --param=rear_light=off
 php artisan vego:dispatch 8a3f-… lock --transport=tcp
+
+# TBIT-only parameter-bag write.
+php artisan vego:dispatch 8a3f-… set_param --param=values=PULSE=120,MAXECUSPEED=25
 
 # Stream events into Laravel — fires `vego.iot.<kind>` events
 php artisan vego:listen
-php artisan vego:listen --kinds=location,alarm --device=8a3f-…
+php artisan vego:listen --kinds=device_twin.reported.patch --device=8a3f-…
 php artisan vego:listen --dns=1.1.1.1
 
 # Mint / inspect API keys
@@ -164,7 +167,24 @@ Event::listen('vego.iot.alarm', function (array $ev) {
 Event::listen('vego.iot.location', function (array $ev) {
     Redis::geoadd('fleet:positions', $ev['lng'], $ev['lat'], $ev['device_id']);
 });
+
+Event::listen('vego.iot.device_twin.reported.patch', function (array $ev) {
+    Cache::put('vego:device-twin:' . $ev['device_id'], $ev['device_twin'], now()->addMinutes(10));
+});
 ```
+
+Use `Vego::devices()->twin($id)` as the initial state and then subscribe
+to `device_twin.reported.patch` to keep local caches, broadcasts, and
+browser clients aligned with physical telemetry. This is the same
+projection the Vego panel uses for lights, locks, battery, charging,
+signal, GPS, ride state, and alarms.
+
+```php
+Vego::devices()->patchTwinDesired($deviceId, ['headlight' => 'on'], $latestTwinEtag);
+```
+
+Desired writes are optimistic-concurrency protected with `If-Match`;
+they do not confirm physical state without a reported Twin patch.
 
 Set `VEGO_IOT_BROADCAST=true` to re-fan each event on the `vego.events` channel via your configured broadcaster (Reverb, Pusher, Soketi):
 
@@ -185,6 +205,12 @@ Successful deliveries dispatch Laravel events for application listeners:
 ```php
 Event::listen('vego.iot.command_ack', function (array $ev) {
     CommandAckJob::dispatch($ev);
+});
+
+Event::listen(\Vego\Iot\Laravel\Events\DeviceEvent::class, function ($event) {
+    if ($event->kind === 'device_twin.reported.patch') {
+        LiveTwinJob::dispatch($event->deviceId(), $event->deviceTwin());
+    }
 });
 ```
 

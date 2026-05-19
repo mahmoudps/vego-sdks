@@ -15,9 +15,9 @@ Quick start::
 from __future__ import annotations
 
 import asyncio
-import json as _json
+from collections.abc import Awaitable, Callable, Iterable
 from types import TracebackType
-from typing import Any, AsyncIterator, Awaitable, Callable, Iterable
+from typing import Any
 
 import httpx
 
@@ -131,7 +131,7 @@ class VegoClient:
 
     # ---- lifecycle ----------------------------------------------------
 
-    async def __aenter__(self) -> "VegoClient":
+    async def __aenter__(self) -> VegoClient:
         return self
 
     async def __aexit__(
@@ -324,5 +324,31 @@ class VegoClient:
             on_disconnect=on_disconnect,
         )
 
+    def twin_stream(
+        self,
+        *,
+        device_id: str | None = None,
+        max_attempts: int | None = None,
+        backoff_ms: float = 1_000.0,
+        cap_ms: float = 30_000.0,
+        on_connect: Callable[[], Any] | None = None,
+        on_disconnect: Callable[[str], Any] | None = None,
+    ) -> EventStream:
+        """Stream Device Twin reported-state patches.
 
-__all__ = ["VegoClient", "ResponseHook"]
+        This yields ``device_twin.reported.patch`` frames, the same
+        current projection returned by ``devices.twin(...)``. Prefer it
+        over reducing raw telemetry events in integration code.
+        """
+        return self.stream(
+            kinds=["device_twin.reported.patch"],
+            device_id=device_id,
+            max_attempts=max_attempts,
+            backoff_ms=backoff_ms,
+            cap_ms=cap_ms,
+            on_connect=on_connect,
+            on_disconnect=on_disconnect,
+        )
+
+
+__all__ = ["ResponseHook", "VegoClient"]

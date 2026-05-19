@@ -10,11 +10,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ..types import (
+    UUID,
     ApiKey,
     ApiKeyRolePreset,
     ApiKeySummary,
     PermissionGroup,
-    UUID,
 )
 from .webhooks import WebhooksResource
 
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 class _ApiKeysNamespace:
     """``client.admin.api_keys`` — mint, list, revoke API keys."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def create(self, body: dict[str, Any]) -> ApiKey:
@@ -76,7 +76,7 @@ class _ApiKeysNamespace:
 class _ServicesNamespace:
     """``client.admin.services`` — runtime ops surface."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def mqtt_reconnect(self) -> dict[str, Any]:
@@ -114,7 +114,7 @@ class AdminResource:
       * ``client.admin.services`` — :class:`_ServicesNamespace`.
     """
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self.api_keys = _ApiKeysNamespace(client)
         self.webhooks = WebhooksResource(client)
         self.services = _ServicesNamespace(client)

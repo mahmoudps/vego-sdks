@@ -19,7 +19,8 @@ import contextlib
 import json
 import logging
 import random
-from typing import Any, Callable, Iterable
+from collections.abc import Callable, Iterable
+from typing import Any
 from urllib.parse import urlencode, urlparse, urlunparse
 
 import websockets
@@ -97,13 +98,13 @@ class EventStream:
         self._closed = False
         self._ws: Any = None
 
-    async def __aenter__(self) -> "EventStream":
+    async def __aenter__(self) -> EventStream:
         return self
 
     async def __aexit__(self, *_: Any) -> None:
         await self.close()
 
-    def __aiter__(self) -> "EventStream":
+    def __aiter__(self) -> EventStream:
         return self
 
     async def __anext__(self) -> CanonicalEvent:
@@ -121,15 +122,15 @@ class EventStream:
                             res = self._on_connect()
                             if asyncio.iscoroutine(res):
                                 await res
-                        except Exception:  # noqa: BLE001
+                        except Exception:
                             logger.exception("on_connect handler raised")
-                except Exception as err:  # noqa: BLE001
+                except Exception as err:
                     if self._on_disconnect is not None:
                         try:
                             res = self._on_disconnect(str(err))
                             if asyncio.iscoroutine(res):
                                 await res
-                        except Exception:  # noqa: BLE001
+                        except Exception:
                             logger.exception("on_disconnect handler raised")
                     delay = min(
                         self._cap_ms,
@@ -141,7 +142,7 @@ class EventStream:
 
             try:
                 raw = await self._ws.recv()
-            except Exception as err:  # noqa: BLE001
+            except Exception as err:
                 with contextlib.suppress(Exception):
                     await self._ws.close()
                 self._ws = None
@@ -150,7 +151,7 @@ class EventStream:
                         res = self._on_disconnect(str(err))
                         if asyncio.iscoroutine(res):
                             await res
-                    except Exception:  # noqa: BLE001
+                    except Exception:
                         logger.exception("on_disconnect handler raised")
                 if self._closed:
                     raise StopAsyncIteration from None
@@ -203,9 +204,7 @@ class EventStream:
             return False
         if self._kinds and payload.get("kind") not in self._kinds:
             return False
-        if self._device_id and payload.get("device_id") != self._device_id:
-            return False
-        return True
+        return not (self._device_id and payload.get("device_id") != self._device_id)
 
 
 __all__ = ["EventStream"]

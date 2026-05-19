@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 class VendorsResource:
     """Read-only registry of every adapter shipped with the engine."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(self) -> list[VendorAdapter]:

@@ -15,13 +15,20 @@ import type {
   CanonicalEvent,
   CommandAck,
   Device,
+  DeviceCreate,
+  DeviceTwin,
   DeviceSession,
+  DeviceSummary,
   DevicesQuery,
   EventsQuery,
   FirmwareImage,
+  LightState,
+  LockExternalCommand,
   OtaJob,
   SimRun,
   SimSpawnRequest,
+  UnlockCommand,
+  UnlockExternalCommand,
   UUID,
   VendorAdapter,
   VendorCatalog,
@@ -216,8 +223,34 @@ class DevicesResource {
   list(query: DevicesQuery = {}): Promise<Device[]> {
     return this.c.request("GET", "/api/v1/devices", { query: query as Record<string, unknown> });
   }
+  summary(): Promise<DeviceSummary> {
+    return this.c.request("GET", "/api/v1/devices/summary");
+  }
+  create(body: DeviceCreate): Promise<Device> {
+    return this.c.request("POST", "/api/v1/devices", { body });
+  }
   get(id: UUID): Promise<Device> {
     return this.c.request("GET", `/api/v1/devices/${encodeURIComponent(id)}`);
+  }
+  twin(id: UUID): Promise<DeviceTwin> {
+    return this.c.request("GET", `/api/v1/devices/${encodeURIComponent(id)}/twin`);
+  }
+  /** PATCH /api/v1/devices/{id}/twin/desired.
+   *
+   * Requires the strong ETag from the latest `devices.twin(id)` /
+   * `devices.get(id)` response. This updates desired state only; callers
+   * must still wait for `device_twin.reported.patch` before treating a
+   * physical part as confirmed.
+   */
+  patchTwinDesired(
+    id: UUID,
+    patch: Record<string, unknown>,
+    opts: { ifMatch: string },
+  ): Promise<DeviceTwin> {
+    return this.c.request("PATCH", `/api/v1/devices/${encodeURIComponent(id)}/twin/desired`, {
+      body: { patch },
+      headers: { "If-Match": opts.ifMatch },
+    });
   }
   update(id: UUID, patch: Partial<Pick<Device, "label" | "target_mode" | "tags">>): Promise<Device> {
     return this.c.request("PATCH", `/api/v1/devices/${encodeURIComponent(id)}`, { body: patch });
@@ -252,6 +285,63 @@ class CommandsResource {
       transport: opts.transport,
     };
     return this.c.request("POST", "/api/v1/commands", { body });
+  }
+
+  unlock(
+    device_id: UUID,
+    opts: { userId?: number; resetRideTime?: boolean; transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+  ): Promise<CommandAck> {
+    const cmd: UnlockCommand = {
+      name: "unlock",
+      user_id: opts.userId,
+      reset_ride_time: opts.resetRideTime,
+    };
+    return this.dispatch(device_id, cmd, { transport: opts.transport });
+  }
+
+  lock(
+    device_id: UUID,
+    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+  ): Promise<CommandAck> {
+    return this.dispatch(device_id, { name: "lock" }, { transport: opts.transport });
+  }
+
+  unlockExternal(
+    device_id: UUID,
+    target: UnlockExternalCommand["target"],
+    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+  ): Promise<CommandAck> {
+    return this.dispatch(device_id, { name: "unlock_external", target }, { transport: opts.transport });
+  }
+
+  lockExternal(
+    device_id: UUID,
+    target: LockExternalCommand["target"],
+    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+  ): Promise<CommandAck> {
+    return this.dispatch(device_id, { name: "lock_external", target }, { transport: opts.transport });
+  }
+
+  batterySwap(
+    device_id: UUID,
+    operation: "unlock" | "lock",
+    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+  ): Promise<CommandAck> {
+    return this.dispatch(device_id, { name: "battery_swap", operation }, { transport: opts.transport });
+  }
+
+  /** M131/Omni light control. Use `set_param` only for TBIT parameter bags. */
+  setLed(
+    device_id: UUID,
+    headLight: LightState = "on",
+    rearLight: LightState = "off",
+    opts: { transport?: "tcp" | "tcp_binary" | "mqtt" | "ble" } = {},
+  ): Promise<CommandAck> {
+    return this.dispatch(device_id, {
+      name: "set_led",
+      head_light: headLight,
+      rear_light: rearLight,
+    }, opts);
   }
 
   /** GET /api/v1/canonical/schemas — JSON-Schema definitions for every

@@ -4,6 +4,17 @@ All notable changes to the `vego/iot-laravel` package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.3 - 2026-05-13
+
+### Added
+- Dispatch `DeviceEvent` for `device_twin.reported.patch` webhook
+  deliveries.
+- Add `DeviceEvent::deviceTwin()` for reading the durable Device Twin
+  projection used by REST, WebSocket, webhooks, and the Vego operator panel.
+
+### Changed
+- Pin the pre-launch path install example to `sdks-v0.1.3`.
+
 ## 0.1.2 - 2026-05-13
 
 ### Changed

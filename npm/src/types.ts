@@ -12,7 +12,14 @@
 
 export type UUID = string;
 export type ISODate = string;
-export type DeviceKind = "scooter" | "ebike" | "horselock" | "bike" | "unknown";
+export type DeviceKind =
+  | "scooter"
+  | "ebike"
+  | "horselock"
+  | "bike"
+  | "battery"
+  | "cabinet"
+  | "unknown";
 export type TargetMode = "live" | "simulated";
 export type TransportKind =
   | "tcp"           // Omni V2.0.7 LF-framed ASCII
@@ -22,6 +29,92 @@ export type TransportKind =
   | "sim_loopback";
 
 // ---- device --------------------------------------------------------------
+
+export type TwinFieldStatus =
+  | "confirmed"
+  | "pending"
+  | "stale"
+  | "unsupported"
+  | "not_reported"
+  | "unknown";
+
+export interface DeviceTwinFieldSource {
+  kind: EventKind | string;
+  time: ISODate | null;
+}
+
+export interface DeviceTwinField<T> {
+  value: T;
+  status?: TwinFieldStatus;
+  source: DeviceTwinFieldSource | null;
+  source_kind?: string | null;
+  source_event_id?: string | null;
+  origin?: string | null;
+  reported_at?: ISODate | null;
+  observed_at?: ISODate | null;
+  stale_at?: ISODate | null;
+  confidence?: string | null;
+}
+
+export interface DeviceTwinReported {
+  headlight?: DeviceTwinField<"unknown" | "off" | "on" | "flash" | string>;
+  rear_light?: DeviceTwinField<"unknown" | "off" | "on" | "flash" | string>;
+  locks?: Record<string, DeviceTwinField<"unknown" | "locked" | "unlocked" | string>>;
+  ride_state?: DeviceTwinField<"unknown" | "parked" | "riding" | string>;
+  battery?: {
+    soc_pct?: number | null;
+    voltage_v?: number | null;
+    status?: TwinFieldStatus;
+    source?: DeviceTwinFieldSource | null;
+    reported_at?: ISODate | null;
+    stale_at?: ISODate | null;
+  };
+  charging?: DeviceTwinField<boolean | null>;
+  signal?: {
+    csq?: number | null;
+    status?: TwinFieldStatus;
+    source?: DeviceTwinFieldSource | null;
+    reported_at?: ISODate | null;
+    stale_at?: ISODate | null;
+  };
+  gps?: {
+    lat?: number | null;
+    lng?: number | null;
+    gps_count?: number | null;
+    hdop?: number | null;
+    speed_kmh?: number | null;
+    heading_deg?: number | null;
+    status?: TwinFieldStatus;
+    source?: DeviceTwinFieldSource | null;
+    reported_at?: ISODate | null;
+    stale_at?: ISODate | null;
+  };
+  error?: {
+    code?: number | null;
+    active?: boolean;
+    alarm_type?: string | null;
+    status?: TwinFieldStatus;
+    source?: DeviceTwinFieldSource | null;
+    reported_at?: ISODate | null;
+    stale_at?: ISODate | null;
+  };
+  [key: string]: unknown;
+}
+
+export interface DeviceTwin {
+  schema_version: number;
+  reported: DeviceTwinReported;
+  desired: Record<string, unknown>;
+  delta: Record<string, unknown>;
+  capabilities: {
+    commands?: string[];
+    components?: Record<string, string>;
+    [key: string]: unknown;
+  };
+  version: number;
+  last_reported_at?: ISODate | null;
+  last_desired_at?: ISODate | null;
+}
 
 export interface Device {
   id: UUID;
@@ -47,15 +140,55 @@ export interface Device {
   last_error_code?: number | null;
   last_iot_vpc?: number | null;
   last_event_time?: ISODate | null;
+  /** Durable Device Twin projection, shared by REST, WebSocket, webhooks, and SDKs. */
+  device_twin?: DeviceTwin;
 }
 
 export interface DevicesQuery {
+  q?: string;
+  status?: "online" | "offline" | "alarmed" | "charging" | "low_battery" | "never_seen" | "maintenance" | string;
   vendor?: string;
   device_kind?: DeviceKind;
   imei?: string;
-  /** Returned-row offset (0-based). Engine caps `limit` at 500. */
+  target_mode?: TargetMode;
+  lifecycle?: string;
+  tag?: string;
+  sort?: string;
+  /** Opaque cursor returned by the API. Engine caps `limit` at 500. */
+  cursor?: string;
+  /** Back-compat offset alias; prefer `cursor` for new code. */
   offset?: number;
   limit?: number;
+}
+
+export interface DeviceCreate {
+  imei: string;
+  vendor?: string;
+  adapter_name?: string;
+  device_kind?: DeviceKind;
+  hardware_type?: string | null;
+  target_mode?: TargetMode;
+  lifecycle_state?: string;
+  label?: string | null;
+  tags?: Record<string, unknown>;
+  note?: string | null;
+}
+
+export interface DeviceSummary {
+  total: number;
+  online: number;
+  offline: number;
+  alarmed: number;
+  charging: number;
+  low_battery: number;
+  maintenance: number;
+  simulated: number;
+  live: number;
+  never_seen: number;
+  stale: number;
+  by_vendor: Record<string, number>;
+  by_kind: Record<string, number>;
+  by_lifecycle: Record<string, number>;
 }
 
 // ---- events --------------------------------------------------------------
@@ -71,6 +204,8 @@ export type EventKind =
   | "bms_info"
   | "battery_pack"
   | "config_info"
+  | "device_twin.reported.patch"
+  | "device_twin.desired.patch"
   | "user_behavior"
   | "rfid_event"
   | "rfid_admin_ack"
@@ -152,6 +287,15 @@ export interface BmsInfoEvent extends EventBase {
   };
 }
 
+export interface DeviceTwinReportedEvent extends EventBase {
+  kind: "device_twin.reported.patch";
+  device_twin: DeviceTwin;
+  patch: Partial<DeviceTwinReported>;
+  source_event_kind: EventKind | string;
+  source_event_id?: string | null;
+  twin_version: number;
+}
+
 export type CanonicalEvent =
   | LocationEvent
   | HeartbeatEvent
@@ -159,6 +303,7 @@ export type CanonicalEvent =
   | CommandAckEvent
   | LockEvent
   | BmsInfoEvent
+  | DeviceTwinReportedEvent
   | EventBase;        // fallback for kinds without a typed shape yet
 
 export interface EventsQuery {
@@ -197,6 +342,12 @@ export interface VoicePromptCommand extends CommandBase {
   name: "voice_prompt";
   voice_id: string | number;
 }
+export type LightState = "off" | "on" | "flash";
+export interface SetLedCommand extends CommandBase {
+  name: "set_led";
+  head_light?: LightState;
+  rear_light?: LightState;
+}
 export interface QueryParamCommand extends CommandBase {
   name: "query_param";
   parameters: string[];
@@ -233,7 +384,7 @@ export interface LockExternalCommand extends CommandBase {
 export type CanonicalCommand =
   | UnlockCommand | LockCommand | LocateCommand | RingCommand
   | PowerOffCommand | RebootCommand
-  | VoicePromptCommand | QueryParamCommand | SetParamCommand
+  | VoicePromptCommand | SetLedCommand | QueryParamCommand | SetParamCommand
   | GeofenceAccCommand | BatterySwapCommand
   | PauseRideCommand | ResumeRideCommand | ForceUnlockCommand
   | ArmAntitheftCommand | FusionLocateCommand

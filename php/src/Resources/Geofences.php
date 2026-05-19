@@ -52,7 +52,7 @@ final class Geofences
     }
 
     /**
-     * GET /api/v1/geofences/{id}/status — live state for one zone.
+     * GET /api/v1/geofences/{id}/status — current zone status for one geofence.
      *
      * @return list<array<string,mixed>>
      */

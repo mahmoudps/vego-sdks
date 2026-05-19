@@ -24,10 +24,11 @@ from __future__ import annotations
 import asyncio
 import functools
 import random as _random
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable, Literal, TypeVar
+from typing import Any, Literal, TypeVar
 
-from ..errors import VegoError, VegoServerError, VegoRateLimitError
+from ..errors import VegoError, VegoRateLimitError, VegoServerError
 
 T = TypeVar("T")
 
@@ -67,9 +68,7 @@ def default_retry_on(err: BaseException) -> bool:
     module = getattr(type(err), "__module__", "")
     if module.startswith("httpx."):
         return True
-    if isinstance(err, (TimeoutError, ConnectionError, OSError)) and not isinstance(err, VegoError):
-        return True
-    return False
+    return isinstance(err, (TimeoutError, ConnectionError, OSError)) and not isinstance(err, VegoError)
 
 
 def _compute_backoff(
@@ -115,7 +114,7 @@ async def with_retry(
         attempt += 1
         try:
             return await fn()
-        except BaseException as err:  # noqa: BLE001
+        except BaseException as err:
             last = attempt >= max_attempts
             if last or not predicate(err):
                 raise
@@ -162,9 +161,9 @@ def retry(
 
 
 __all__ = [
-    "RetryPolicy",
     "JitterMode",
-    "with_retry",
-    "retry",
+    "RetryPolicy",
     "default_retry_on",
+    "retry",
+    "with_retry",
 ]

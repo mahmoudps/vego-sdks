@@ -1,0 +1,17 @@
+{
+  "id": "auth-login-failure",
+  "title": "POST /auth/login returns 401 RFC 7807 problem on bad password",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "body": { "email": "admin@vego.sa", "password": "wrong" }
+  },
+  "expect": {
+    "status": 401,
+    "content_type": "application/problem+json",
+    "body_has": {
+      "status": 401,
+      "detail": "*"
+    }
+  }
+}

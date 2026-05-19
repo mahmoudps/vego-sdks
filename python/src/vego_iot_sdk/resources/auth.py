@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 class AuthResource:
     """Email/password login + JWT lifecycle helpers."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def login(

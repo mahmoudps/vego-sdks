@@ -83,6 +83,22 @@ final class CommandsResource
     }
 
     /**
+     * M131/Omni light control. TBIT parameter writes use setParam() instead.
+     *
+     * @param 'off'|'on'|'flash' $headLight
+     * @param 'off'|'on'|'flash' $rearLight
+     * @return array<string,mixed>
+     */
+    public function setLed(string $deviceId, string $headLight = 'on', string $rearLight = 'off'): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'set_led',
+            'head_light' => $headLight,
+            'rear_light' => $rearLight,
+        ]);
+    }
+
+    /**
      * @param list<string> $parameters
      * @return array<string,mixed>
      */
@@ -104,5 +120,17 @@ final class CommandsResource
     public function batterySwap(string $deviceId, string $operation): array
     {
         return $this->dispatch($deviceId, ['name' => 'battery_swap', 'operation' => $operation]);
+    }
+
+    /** @return array<string,mixed> */
+    public function unlockExternal(string $deviceId, string $target): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'unlock_external', 'target' => $target]);
+    }
+
+    /** @return array<string,mixed> */
+    public function lockExternal(string $deviceId, string $target): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'lock_external', 'target' => $target]);
     }
 }

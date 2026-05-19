@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 class StatusResource:
     """Single-shot status dump — adapters, protocols, queue depths."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def get(self) -> dict[str, Any]:

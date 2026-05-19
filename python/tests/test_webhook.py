@@ -6,8 +6,6 @@ import hashlib
 import hmac
 import time
 
-import pytest
-
 from vego_iot_sdk import (
     VerifyResult,
     parse_webhook_event,

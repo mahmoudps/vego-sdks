@@ -25,33 +25,28 @@ Quickstart::
 from __future__ import annotations
 
 # ---- public client + transport surfaces -------------------------------
-
 from .client import VegoClient
-from .ws import EventStream
 
 # ---- errors -----------------------------------------------------------
-
 from .errors import (
-    VegoError,
     VegoAuthError,
+    VegoError,
     VegoNotFoundError,
     VegoRateLimitError,
     VegoServerError,
 )
 
-# ---- webhook verification --------------------------------------------
-
-from .lib.webhooks import VerifyResult, verify_webhook_signature
-from .helpers.webhook import VerifiedWebhookEvent, parse_webhook_event
-
 # ---- helpers ---------------------------------------------------------
-
 from .helpers.paginate import collect, paginate
 from .helpers.retry import RetryPolicy, default_retry_on, retry, with_retry
+from .helpers.webhook import VerifiedWebhookEvent, parse_webhook_event
+
+# ---- webhook verification --------------------------------------------
+from .lib.webhooks import VerifyResult, verify_webhook_signature
 
 # ---- canonical types (re-export for typed callers) -------------------
-
 from .types import (
+    UUID,
     ApiKey,
     ApiKeyRolePreset,
     ApiKeySummary,
@@ -93,7 +88,6 @@ from .types import (
     TargetMode,
     Tenant,
     TransportKind,
-    UUID,
     VendorAdapter,
     VendorCatalog,
     VendorCatalogEntry,
@@ -102,31 +96,12 @@ from .types import (
     Webhook,
     WebhookDelivery,
 )
+from .ws import EventStream
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
-    # Client + transport
-    "VegoClient",
-    "EventStream",
-    # Errors
-    "VegoError",
-    "VegoAuthError",
-    "VegoNotFoundError",
-    "VegoRateLimitError",
-    "VegoServerError",
-    # Webhook verification
-    "VerifyResult",
-    "verify_webhook_signature",
-    "VerifiedWebhookEvent",
-    "parse_webhook_event",
-    # Helpers
-    "collect",
-    "paginate",
-    "RetryPolicy",
-    "default_retry_on",
-    "retry",
-    "with_retry",
+    "UUID",
     # Types
     "ApiKey",
     "ApiKeyRolePreset",
@@ -144,6 +119,7 @@ __all__ = [
     "DevicesQuery",
     "Event",
     "EventKind",
+    "EventStream",
     "EventsQuery",
     "FirmwareImage",
     "Geofence",
@@ -164,19 +140,38 @@ __all__ = [
     "ProductLifecycle",
     "Report",
     "ReportParamDef",
+    "RetryPolicy",
     "SimRun",
     "SimSpawnRequest",
     "TargetMode",
     "Tenant",
     "TransportKind",
-    "UUID",
+    "VegoAuthError",
+    # Client + transport
+    "VegoClient",
+    # Errors
+    "VegoError",
+    "VegoNotFoundError",
+    "VegoRateLimitError",
+    "VegoServerError",
     "VendorAdapter",
     "VendorCatalog",
     "VendorCatalogEntry",
     "VendorCatalogParameter",
     "VendorCatalogVoice",
+    "VerifiedWebhookEvent",
+    # Webhook verification
+    "VerifyResult",
     "Webhook",
     "WebhookDelivery",
     # Version
     "__version__",
+    # Helpers
+    "collect",
+    "default_retry_on",
+    "paginate",
+    "parse_webhook_event",
+    "retry",
+    "verify_webhook_signature",
+    "with_retry",
 ]

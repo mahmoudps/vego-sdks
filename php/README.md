@@ -24,7 +24,7 @@ Early adopter / pre-Packagist install — pin the public SDK repo tag and
 point Composer at the checked-out package path:
 
 ```bash
-git clone --branch sdks-v0.1.2 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.1.3 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json
@@ -115,6 +115,31 @@ $rows = $vego->request('GET', '/api/v1/admin/audit', [
 ```php
 use Vego\Iot\{VegoClient, Stream};
 
+$vego = new VegoClient(['base_url' => 'https://app.iot.vego.sa']);
+$vego->auth()->login('admin@vego.sa', $password);
+
+$device = $vego->devices()->get($deviceId);
+print_r($vego->devices()->twin($device['id']));
+
+$live = Stream::twin($vego, ['device_id' => $deviceId]);
+$live->on(fn (array $ev) => print_r($ev['device_twin'] ?? []));
+$live->run();
+```
+
+`device_twin.reported.patch` is the durable reported-state stream for
+lights, locks, battery, charging, signal, GPS, ride state, and alarms.
+It changes only after physical telemetry reaches the engine.
+
+```php
+$vego->devices()->patchTwinDesired($deviceId, ['headlight' => 'on'], $latestTwinEtag);
+```
+
+Desired writes are optimistic-concurrency protected with `If-Match`;
+they do not confirm physical state without a reported Twin patch.
+
+Raw event streams remain available when you need individual events:
+
+```php
 $vego = new VegoClient(['base_url' => 'https://app.iot.vego.sa']);
 $vego->auth()->login('admin@vego.sa', $password);
 

@@ -14,7 +14,7 @@ pip install vego-iot-sdk
 Pre-publish source install from the public SDK repo:
 
 ```bash
-pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.2#subdirectory=python"
+pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.3#subdirectory=python"
 ```
 
 Requires Python 3.10 or newer. The only runtime dependencies are
@@ -40,8 +40,8 @@ async def main() -> None:
         )
         print("unlock:", ack["status"])
 
-        async for ev in vego.stream(kinds=["location", "alarm"]):
-            print(ev["kind"], ev.get("device_id"))
+        async for ev in vego.twin_stream(device_id=devices[0]["id"]):
+            print(ev["device_id"], ev["device_twin"])
 
 asyncio.run(main())
 ```
@@ -112,14 +112,45 @@ await client.commands.dispatch(id, {"name": "lock"})
 await client.commands.dispatch(id, {"name": "force_unlock", "reason": "operator"})
 await client.commands.dispatch(id, {"name": "locate"})
 await client.commands.dispatch(id, {"name": "voice_prompt", "voice_id": "welcome"})
+await client.commands.set_led(id, head_light="on")
+await client.commands.unlock_external(id, target="battery")
+await client.commands.lock_external(id, target="helmet")
+
+# TBIT-only parameter-bag write.
 await client.commands.dispatch(id, {"name": "set_param", "values": {"PULSE": "120"}})
-await client.commands.dispatch(id, {"name": "unlock_external", "target": "battery"})
 
 # Force a transport — useful during a brief MQTT outage.
 await client.commands.dispatch(id, {"name": "lock"}, transport="tcp")
 ```
 
 ## WebSocket stream
+
+For live dashboards and partner sync, seed from REST and subscribe to
+the canonical digital-twin feed:
+
+```python
+device = await client.devices.get(device_id)
+twin = await client.devices.twin(device_id)
+print(twin.get("reported", {}))
+
+async for ev in client.twin_stream(device_id=device_id):
+    print(ev["device_twin"], ev.get("patch"))
+```
+
+`device_twin.reported.patch` is updated only after physical telemetry
+changes the reported projection. It covers lights, locks, battery,
+charging, signal, GPS, ride state, and alarms for every adapter.
+
+```python
+await client.devices.patch_twin_desired(
+    device_id,
+    {"headlight": "on"},
+    if_match=latest_twin_etag,
+)
+```
+
+Desired writes are optimistic-concurrency protected with `If-Match`;
+they do not confirm physical state without a reported Twin patch.
 
 ```python
 async for ev in client.stream(kinds=["location", "heartbeat", "alarm"]):

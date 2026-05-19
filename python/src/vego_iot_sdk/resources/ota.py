@@ -16,7 +16,7 @@ class OtaResource:
     For staged rollouts across a cohort, use :class:`OtaCampaignsResource`.
     """
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(self) -> list[FirmwareImage]:

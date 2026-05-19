@@ -19,9 +19,10 @@ from __future__ import annotations
 import hmac
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
-from typing import Callable, Literal
+from typing import Literal
 
 VerifyReason = Literal[
     "missing_t",
@@ -135,7 +136,7 @@ def verify_webhook_signature(
 
     # --- recompute HMAC -----------------------------------------------
     body_bytes = body.encode("utf-8") if isinstance(body, str) else bytes(body)
-    signed_payload = f"{ts}.".encode("utf-8") + body_bytes
+    signed_payload = f"{ts}.".encode() + body_bytes
 
     try:
         expected = hmac.new(
@@ -153,4 +154,4 @@ def verify_webhook_signature(
     return VerifyResult(True)
 
 
-__all__ = ["VerifyResult", "VerifyReason", "verify_webhook_signature"]
+__all__ = ["VerifyReason", "VerifyResult", "verify_webhook_signature"]

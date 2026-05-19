@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from ..types import CanonicalEvent, UUID
+from ..types import UUID, CanonicalEvent
 
 if TYPE_CHECKING:
     from ..client import VegoClient
@@ -18,7 +18,7 @@ class EventsResource:
     ``/events`` in a loop.
     """
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def query(

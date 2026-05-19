@@ -16,8 +16,9 @@ extraction so handler functions can write::
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 from ..lib.webhooks import VerifyResult, verify_webhook_signature
 

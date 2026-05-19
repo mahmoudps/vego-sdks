@@ -5,11 +5,9 @@ from __future__ import annotations
 import httpx
 import pytest
 import respx
-
 from vego_iot_sdk import (
     VegoAuthError,
     VegoClient,
-    VegoError,
     VegoNotFoundError,
     VegoServerError,
     retry,
@@ -99,11 +97,50 @@ async def test_devices_list_passes_query(base_url: str) -> None:
     )
 
     async with VegoClient(base_url=base_url, token="jwt") as client:
-        await client.devices.list(vendor="omni", limit=5)
+        await client.devices.list(
+            q="scooter",
+            status="online",
+            vendor="omni",
+            target_mode="live",
+            cursor="25",
+            limit=5,
+        )
 
     req = route.calls[0].request
+    assert req.url.params["q"] == "scooter"
+    assert req.url.params["status"] == "online"
     assert req.url.params["vendor"] == "omni"
+    assert req.url.params["target_mode"] == "live"
+    assert req.url.params["cursor"] == "25"
     assert req.url.params["limit"] == "5"
+
+
+@respx.mock
+async def test_devices_summary_and_create(base_url: str) -> None:
+    summary_route = respx.get(f"{base_url}/api/v1/devices/summary").mock(
+        return_value=httpx.Response(200, json={"total": 1, "online": 0})
+    )
+    create_route = respx.post(f"{base_url}/api/v1/devices").mock(
+        return_value=httpx.Response(
+            201,
+            json={"id": "device-1", "imei": "8679", "vendor": "omni"},
+        )
+    )
+
+    async with VegoClient(base_url=base_url, token="jwt") as client:
+        summary = await client.devices.summary()
+        created = await client.devices.create({"imei": "8679", "vendor": "omni"})
+
+    assert summary_route.called
+    assert create_route.called
+    assert summary["total"] == 1
+    assert created["imei"] == "8679"
+    import json as _j
+
+    assert _j.loads(create_route.calls[0].request.content) == {
+        "imei": "8679",
+        "vendor": "omni",
+    }
 
 
 # --- devices: PATCH ------------------------------------------------------
@@ -127,6 +164,31 @@ async def test_devices_update_sends_body(base_url: str) -> None:
     import json as _j
     assert _j.loads(req.content) == {"label": "new-label"}
     assert out["label"] == "new-label"
+
+
+@respx.mock
+async def test_devices_patch_twin_desired_sends_if_match(base_url: str) -> None:
+    device_id = "0190e000-0000-7000-8000-000000000001"
+    route = respx.patch(f"{base_url}/api/v1/devices/{device_id}/twin/desired").mock(
+        return_value=httpx.Response(
+            200,
+            json={"reported": {}, "desired": {"headlight": "on"}, "delta": {}},
+        )
+    )
+
+    async with VegoClient(base_url=base_url, token="jwt") as client:
+        out = await client.devices.patch_twin_desired(
+            device_id,
+            {"headlight": "on"},
+            if_match='"abc"',
+        )
+
+    assert route.called
+    req = route.calls[0].request
+    import json as _j
+    assert _j.loads(req.content) == {"patch": {"headlight": "on"}}
+    assert req.headers["if-match"] == '"abc"'
+    assert out["desired"]["headlight"] == "on"
 
 
 # --- error mapping -------------------------------------------------------
@@ -271,6 +333,71 @@ async def test_commands_dispatch_respects_caller_idempotency(base_url: str) -> N
     import json as _j
     body = _j.loads(route.calls[0].request.content)
     assert body["command"]["idempotency_key"] == "fixed-key-123"
+
+
+@respx.mock
+async def test_commands_set_led_sends_m131_light_command(base_url: str) -> None:
+    route = respx.post(f"{base_url}/api/v1/commands").mock(
+        return_value=httpx.Response(200, json={"status": "queued", "code": 202})
+    )
+    device_id = "0190e000-0000-7000-8000-000000000001"
+
+    async with VegoClient(base_url=base_url, token="jwt") as client:
+        out = await client.commands.set_led(device_id, head_light="on")
+
+    import json as _j
+    body = _j.loads(route.calls[0].request.content)
+    assert body["device_id"] == device_id
+    assert body["command"]["name"] == "set_led"
+    assert body["command"]["head_light"] == "on"
+    assert body["command"]["rear_light"] == "off"
+    assert isinstance(body["command"]["idempotency_key"], str)
+    assert out["status"] == "queued"
+
+
+@pytest.mark.parametrize(
+    ("method", "kwargs", "expected"),
+    [
+        ("unlock", {"user_id": 42}, {"name": "unlock", "user_id": 42}),
+        ("lock", {}, {"name": "lock"}),
+        (
+            "unlock_external",
+            {"target": "helmet"},
+            {"name": "unlock_external", "target": "helmet"},
+        ),
+        (
+            "lock_external",
+            {"target": "battery"},
+            {"name": "lock_external", "target": "battery"},
+        ),
+        (
+            "battery_swap",
+            {"operation": "unlock"},
+            {"name": "battery_swap", "operation": "unlock"},
+        ),
+    ],
+)
+@respx.mock
+async def test_commands_helpers_send_canonical_names_unchanged(
+    base_url: str,
+    method: str,
+    kwargs: dict[str, object],
+    expected: dict[str, object],
+) -> None:
+    route = respx.post(f"{base_url}/api/v1/commands").mock(
+        return_value=httpx.Response(200, json={"status": "queued", "code": 202})
+    )
+    device_id = "0190e000-0000-7000-8000-000000000001"
+
+    async with VegoClient(base_url=base_url, token="jwt") as client:
+        await getattr(client.commands, method)(device_id, **kwargs)
+
+    import json as _j
+
+    body = _j.loads(route.calls[0].request.content)
+    assert body["device_id"] == device_id
+    assert body["command"] | expected == body["command"]
+    assert isinstance(body["command"]["idempotency_key"], str)
 
 
 # --- health probe used by the contract test ------------------------------

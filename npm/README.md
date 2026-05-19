@@ -21,7 +21,7 @@ pnpm add @vego/iot-sdk
 Early adopter / pre-publish install — fetch directly from the public SDK repo:
 
 ```bash
-npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.2.tar.gz
+npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.3.tar.gz
 ```
 
 Pin release tags for production. Current release metadata is in
@@ -37,9 +37,13 @@ const vego = new VegoClient({ baseUrl: "https://app.iot.vego.sa" });
 await vego.auth.login("admin@vego.sa", process.env.VEGO_PASSWORD!);
 
 const devices = await vego.devices.list({ vendor: "tbit" });
-await vego.commands.dispatch(devices[0].id, { name: "unlock" });
+await vego.commands.unlock(devices[0].id);
+await vego.commands.lockExternal(devices[0].id, "battery");
 
-const stream = vego.stream({ kinds: ["location", "alarm"] });
+const twin = await vego.devices.twin(devices[0].id);
+console.log(twin.reported?.locks);
+
+const stream = vego.twinStream({ device_id: devices[0].id });
 for await (const ev of stream) console.log(ev);
 ```
 
@@ -102,6 +106,37 @@ const rows = await vego.request<MyShape>("GET", "/api/v1/admin/audit", {
 ```
 
 ## WebSocket streaming
+
+For current device state, seed from REST and follow the canonical
+digital-twin stream:
+
+```ts
+const device = await vego.devices.get(deviceId);
+const twin = await vego.devices.twin(device.id);
+console.log(twin.reported);
+
+const stream = vego.twinStream({ device_id: deviceId });
+for await (const ev of stream) {
+  console.log(ev.device_twin, ev.patch);
+}
+```
+
+`device_twin.reported.patch` is emitted after physical telemetry changes
+the reported projection. It covers lights, locks, battery, charging,
+signal, GPS, ride state, and alarms across all adapters. Treat command
+acks as lifecycle events only; a physical state is confirmed when the
+reported twin changes.
+
+```ts
+await vego.devices.patchTwinDesired(
+  deviceId,
+  { headlight: "on" },
+  { ifMatch: latestTwinEtag },
+);
+```
+
+Desired writes are optimistic-concurrency protected with `If-Match`;
+they do not confirm physical state without a reported Twin patch.
 
 ```ts
 const stream = vego.stream({

@@ -1,0 +1,41 @@
+{
+  "id": "device-twin-reported-event",
+  "title": "GET /events exposes the canonical Device Twin reported patch shape",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/events?limit=1&offset=2"
+  },
+  "expect": {
+    "status": 200,
+    "body_is_array": true,
+    "body_length": 1,
+    "body_array_item_has": {
+      "kind": "device_twin.reported.patch",
+      "device_id": "*",
+      "device_twin": {
+        "reported": {
+          "headlight": {
+            "value": "on",
+            "source": {
+              "kind": "user_behavior",
+              "time": "2026-05-11T11:59:55Z"
+            }
+          },
+          "battery": {
+            "soc_pct": 87,
+            "source": "*"
+          }
+        }
+      },
+      "patch": {
+        "headlight": {
+          "value": "on",
+          "source": "*"
+        }
+      },
+      "source_event_kind": "location",
+      "source_event_id": "*",
+      "twin_version": "*"
+    }
+  }
+}

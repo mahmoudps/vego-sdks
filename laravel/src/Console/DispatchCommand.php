@@ -15,7 +15,7 @@ use Vego\Iot\VegoException;
  *
  *   php artisan vego:dispatch 8a3f-...  unlock --param=user_id=42
  *   php artisan vego:dispatch 8a3f-...  voice_prompt --param=voice_id=welcome
- *   php artisan vego:dispatch 8a3f-...  set_param  --param=values=PULSE=120,MAXECUSPEED=25
+ *   php artisan vego:dispatch 8a3f-...  set_led --param=head_light=on --param=rear_light=off
  *   php artisan vego:dispatch 8a3f-...  force_unlock --param=reason="stuck rental"
  */
 final class DispatchCommand extends Command

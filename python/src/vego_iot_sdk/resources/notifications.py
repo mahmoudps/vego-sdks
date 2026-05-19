@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 class NotificationsResource:
     """Alarm + insight feed with both legacy and persistent ack flows."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(

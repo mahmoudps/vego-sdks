@@ -12,7 +12,7 @@ Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP, future plug-ins).
 
 ```yaml
 dependencies:
-  vego_iot: ^0.1.2
+  vego_iot: ^0.1.3
 ```
 
 ```bash
@@ -26,7 +26,7 @@ dependencies:
   vego_iot:
     git:
       url: https://github.com/mahmoudps/vego-sdks
-      ref: sdks-v0.1.2
+      ref: sdks-v0.1.3
       path: flutter
 ```
 
@@ -41,8 +41,11 @@ await vego.auth.login('admin@vego.sa', const String.fromEnvironment('VEGO_PASSWO
 final devices = await vego.devices.list(vendor: 'tbit');
 await vego.commands.dispatch(devices.first.id, Commands.unlock());
 
-final sub = vego.stream(const VegoStreamFilter(kinds: ['location', 'alarm']))
-    .listen((ev) => debugPrint('${ev.kind} on ${ev.deviceId}'));
+final twin = await vego.devices.twin(devices.first.id);
+debugPrint(twin['reported'].toString());
+
+final sub = vego.twinStream(deviceId: devices.first.id)
+    .listen((ev) => debugPrint('${ev.deviceId}: ${ev.deviceTwin}'));
 
 // later:
 await sub.cancel();
@@ -98,6 +101,34 @@ reachable through the escape hatch
 `vego.request(method, path, query: …, body: …)`.
 
 ## WebSocket streaming
+
+For live screens, seed the state from REST and follow the digital-twin
+stream:
+
+```dart
+final device = await vego.devices.get(deviceId);
+final twin = await vego.devices.twin(device.id);
+debugPrint(twin['reported'].toString());
+
+final sub = vego.twinStream(deviceId: deviceId).listen((ev) {
+  debugPrint(ev.deviceTwin.toString());
+});
+```
+
+`device_twin.reported.patch` covers lights, locks, battery, charging,
+signal, GPS, ride state, and alarms. It changes only after confirmed
+physical telemetry reaches the engine.
+
+```dart
+await vego.devices.patchTwinDesired(
+  deviceId,
+  {'headlight': 'on'},
+  ifMatch: latestTwinEtag,
+);
+```
+
+Desired writes are optimistic-concurrency protected with `If-Match`;
+they do not confirm physical state without a reported Twin patch.
 
 ```dart
 final stream = vego.stream(const VegoStreamFilter(

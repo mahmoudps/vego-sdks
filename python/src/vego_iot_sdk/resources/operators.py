@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from ..types import Operator, UUID
+from ..types import UUID, Operator
 
 if TYPE_CHECKING:
     from ..client import VegoClient
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 class OperatorsResource:
     """Admin scope — list, invite, patch, revoke operators."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(self) -> list[Operator]:

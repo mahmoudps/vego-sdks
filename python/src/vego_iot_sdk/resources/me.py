@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 class MeResource:
     """Operator-owned endpoints — every method authenticated, none admin-only."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def get(self) -> MeOut:

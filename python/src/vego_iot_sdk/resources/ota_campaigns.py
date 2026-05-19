@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from ..types import OtaCampaign, OtaCampaignStatus, UUID
+from ..types import UUID, OtaCampaign, OtaCampaignStatus
 
 if TYPE_CHECKING:
     from ..client import VegoClient
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 class OtaCampaignsResource:
     """Create, observe, and steer staged OTA rollouts."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(

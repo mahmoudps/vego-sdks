@@ -47,6 +47,18 @@ final class Stream
         $this->opts = $opts;
     }
 
+    /**
+     * Subscribe to durable Device Twin reported-state patches. Frames have
+     * `kind=device_twin.reported.patch` and carry `device_twin`, matching the
+     * REST twin payload. Pass `device_id` to restrict to one device.
+     *
+     * @param array{device_id?:string, max_attempts?:int, backoff_ms?:int, dns?:string} $opts
+     */
+    public static function twin(VegoClient $client, array $opts = []): self
+    {
+        return new self($client, [...$opts, 'kinds' => ['device_twin.reported.patch']]);
+    }
+
     /** @param callable(array<string,mixed>):void $cb */
     public function on(callable $cb): void
     {

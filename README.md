@@ -12,10 +12,10 @@ JWT-bearer plus long-lived API keys (`vego_iot_...`) — both ride
 
 | Field | Value |
 | ----- | ----- |
-| SDK version | `0.1.2` |
-| Release tag | `sdks-v0.1.2` |
-| ZIP archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.2.zip> |
-| tar.gz archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.2.tar.gz> |
+| SDK version | `0.1.3` |
+| Release tag | `sdks-v0.1.3` |
+| ZIP archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.3.zip> |
+| tar.gz archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.3.tar.gz> |
 | Machine manifest | [`sdk-manifest.json`](./sdk-manifest.json) |
 
 Production integrations should pin a release tag. Tracking `main` is
@@ -42,7 +42,20 @@ client.commands.dispatch(deviceId, command)   -> CommandAck
 client.events.query({ kind, since, until })   -> Event[]
 client.vendors.catalog("tbit-tcp")            -> VendorCatalog
 client.stream({ kinds: ["location"] })        -> AsyncIterable<Event>
+client.devices.twin(deviceId)                 -> DeviceTwin
+client.devices.patchTwinDesired(deviceId, patch, { ifMatch })
+                                                -> DeviceTwin desired write
+client.twinStream()                           -> device_twin.reported.patch
 ```
+
+For live dashboards, mobile clients, and partner integrations, seed the
+current state from `GET /devices/{id}/twin` and then listen to
+`device_twin.reported.patch`. The Device Twin is the current-state
+source of truth used by the operator panel for reported lights, locks,
+battery, charging, signal, GPS, ride state, and alarms across all
+supported device adapters. Command success is not implied by request or
+ack frames; integrations should wait for the reported twin patch when
+physical confirmation matters.
 
 Pick a stack-specific quickstart:
 

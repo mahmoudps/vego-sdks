@@ -23,10 +23,16 @@
 import { VegoClient as _VegoClient } from "./client.js";
 import { openStream, type EventStream, type StreamOptions } from "./ws.js";
 import type { VegoClientOptions } from "./client.js";
+import type { DeviceTwinReportedEvent } from "./types.js";
 
 export * from "./types.js";
 export * from "./resources/index.js";
 export type { StreamOptions, EventStream, VegoClientOptions };
+
+export interface TwinStream extends AsyncIterable<DeviceTwinReportedEvent> {
+  close(): void;
+  readonly connected: boolean;
+}
 
 export class VegoClient extends _VegoClient {
   /** Open a long-lived event stream over the engine's WS endpoint. The
@@ -37,6 +43,13 @@ export class VegoClient extends _VegoClient {
       throw new Error("VegoClient.stream: not authenticated — call auth.login first");
     }
     return openStream(this.baseUrl, this.token, opts);
+  }
+
+  /** Stream Device Twin reported-state patches for one device or the full fleet.
+   * Use this when you want the same current state the operator panel renders,
+   * instead of reducing raw heartbeat / location / user_behavior events. */
+  twinStream(opts: Omit<StreamOptions, "kinds"> = {}): TwinStream {
+    return this.stream({ ...opts, kinds: ["device_twin.reported.patch"] }) as TwinStream;
   }
 }
 

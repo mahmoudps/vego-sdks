@@ -40,6 +40,7 @@ class VegoException implements Exception {
 class VegoClient {
   /// Engine base URL (no trailing slash). Required.
   final String baseUrl;
+
   /// Per-request timeout. Defaults to 15 s.
   final Duration timeout;
 
@@ -101,9 +102,22 @@ class VegoClient {
   /// [VegoStreamFilter] to receive only matching events.
   Stream<VegoEvent> stream([VegoStreamFilter? filter]) {
     if (_token == null) {
-      throw StateError('VegoClient.stream: not authenticated (call auth.login first)');
+      throw StateError(
+          'VegoClient.stream: not authenticated (call auth.login first)');
     }
-    return openVegoStream(baseUrl: baseUrl, token: _token!, filter: filter ?? const VegoStreamFilter());
+    return openVegoStream(
+        baseUrl: baseUrl,
+        token: _token!,
+        filter: filter ?? const VegoStreamFilter());
+  }
+
+  /// Stream Device Twin reported-state patches for one device or the full fleet.
+  /// Frames have `kind == "device_twin.reported.patch"` and expose [VegoEvent.deviceTwin].
+  Stream<VegoEvent> twinStream({String? deviceId}) {
+    return stream(VegoStreamFilter(
+      kinds: const ['device_twin.reported.patch'],
+      deviceId: deviceId,
+    ));
   }
 
   // ---- low-level request helper -----------------------------------------
@@ -114,7 +128,8 @@ class VegoClient {
     Object? body,
     Map<String, String>? headers,
   }) async {
-    final uri = Uri.parse('${baseUrl.replaceFirst(RegExp(r'/+$'), '')}$path').replace(
+    final uri =
+        Uri.parse('${baseUrl.replaceFirst(RegExp(r'/+$'), '')}$path').replace(
       queryParameters: query?.map((k, v) => MapEntry(k, v?.toString() ?? '')),
     );
     final hdrs = <String, String>{'Accept': 'application/json', ...?headers};
@@ -131,7 +146,8 @@ class VegoClient {
     if (res.statusCode == 204) return null;
 
     final isJson = (res.headers['content-type'] ?? '').contains('json');
-    final parsed = isJson && res.body.isNotEmpty ? jsonDecode(res.body) : res.body;
+    final parsed =
+        isJson && res.body.isNotEmpty ? jsonDecode(res.body) : res.body;
 
     if (res.statusCode < 200 || res.statusCode >= 300) {
       final detail = parsed is Map && parsed['detail'] is String
@@ -163,7 +179,8 @@ class AuthResource {
   AuthResource(this._c);
 
   /// POST /api/v1/auth/login — caches the JWT on the client.
-  Future<AuthSession> login(String email, String password, {bool persist = true}) async {
+  Future<AuthSession> login(String email, String password,
+      {bool persist = true}) async {
     final raw = await _c.request('POST', '/api/v1/auth/login',
         body: {'email': email, 'password': password});
     final s = AuthSession.fromJson(Map<String, dynamic>.from(raw as Map));
@@ -184,29 +201,81 @@ class DevicesResource {
   DevicesResource(this._c);
 
   Future<List<Device>> list({
+    String? q,
+    String? status,
     String? vendor,
     String? deviceKind,
     String? imei,
+    String? targetMode,
+    String? lifecycle,
+    String? tag,
+    String? sort,
+    String? cursor,
     int? offset,
     int? limit,
   }) async {
     final raw = await _c.request('GET', '/api/v1/devices', query: {
+      if (q != null) 'q': q,
+      if (status != null) 'status': status,
       if (vendor != null) 'vendor': vendor,
       if (deviceKind != null) 'device_kind': deviceKind,
       if (imei != null) 'imei': imei,
+      if (targetMode != null) 'target_mode': targetMode,
+      if (lifecycle != null) 'lifecycle': lifecycle,
+      if (tag != null) 'tag': tag,
+      if (sort != null) 'sort': sort,
+      if (cursor != null) 'cursor': cursor,
       if (offset != null) 'offset': offset,
       if (limit != null) 'limit': limit,
     });
-    return (raw as List).map((j) => Device.fromJson(Map<String, dynamic>.from(j as Map))).toList();
+    return (raw as List)
+        .map((j) => Device.fromJson(Map<String, dynamic>.from(j as Map)))
+        .toList();
   }
 
-  Future<Device> get(String id) async {
-    final raw = await _c.request('GET', '/api/v1/devices/${Uri.encodeComponent(id)}');
+  Future<Map<String, dynamic>> summary() async {
+    final raw = await _c.request('GET', '/api/v1/devices/summary');
+    return Map<String, dynamic>.from(raw as Map);
+  }
+
+  Future<Device> create(Map<String, dynamic> body) async {
+    final raw = await _c.request('POST', '/api/v1/devices', body: body);
     return Device.fromJson(Map<String, dynamic>.from(raw as Map));
   }
 
+  Future<Device> get(String id) async {
+    final raw =
+        await _c.request('GET', '/api/v1/devices/${Uri.encodeComponent(id)}');
+    return Device.fromJson(Map<String, dynamic>.from(raw as Map));
+  }
+
+  Future<Map<String, dynamic>> twin(String id) async {
+    final raw = await _c.request(
+        'GET', '/api/v1/devices/${Uri.encodeComponent(id)}/twin');
+    return Map<String, dynamic>.from(raw as Map);
+  }
+
+  /// Patch desired Device Twin state with the ETag from the latest
+  /// Device/Twin GET. Treat hardware as confirmed only after a
+  /// device_twin.reported.patch event arrives.
+  Future<Map<String, dynamic>> patchTwinDesired(
+    String id,
+    Map<String, dynamic> patch, {
+    required String ifMatch,
+  }) async {
+    final raw = await _c.request(
+      'PATCH',
+      '/api/v1/devices/${Uri.encodeComponent(id)}/twin/desired',
+      body: {'patch': patch},
+      headers: {'If-Match': ifMatch},
+    );
+    return Map<String, dynamic>.from(raw as Map);
+  }
+
   Future<Device> update(String id, Map<String, dynamic> patch) async {
-    final raw = await _c.request('PATCH', '/api/v1/devices/${Uri.encodeComponent(id)}', body: patch);
+    final raw = await _c.request(
+        'PATCH', '/api/v1/devices/${Uri.encodeComponent(id)}',
+        body: patch);
     return Device.fromJson(Map<String, dynamic>.from(raw as Map));
   }
 
@@ -217,8 +286,11 @@ class DevicesResource {
 
   /// Recent transport sessions for the device (TCP / MQTT / BLE handshakes).
   Future<List<Map<String, dynamic>>> sessions(String id) async {
-    final raw = await _c.request('GET', '/api/v1/devices/${Uri.encodeComponent(id)}/sessions');
-    return (raw as List).map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    final raw = await _c.request(
+        'GET', '/api/v1/devices/${Uri.encodeComponent(id)}/sessions');
+    return (raw as List)
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .toList();
   }
 }
 
@@ -289,7 +361,8 @@ class VendorsResource {
   }
 
   Future<VendorCatalog> catalog(String name) async {
-    final raw = await _c.request('GET', '/api/v1/vendors/${Uri.encodeComponent(name)}/catalog');
+    final raw = await _c.request(
+        'GET', '/api/v1/vendors/${Uri.encodeComponent(name)}/catalog');
     return VendorCatalog.fromJson(Map<String, dynamic>.from(raw as Map));
   }
 }
@@ -298,10 +371,10 @@ class HealthResource {
   final VegoClient _c;
   HealthResource(this._c);
 
-  Future<Map<String, dynamic>> healthz() async =>
-      Map<String, dynamic>.from(await _c.request('GET', '/api/v1/healthz') as Map);
-  Future<Map<String, dynamic>> readyz() async =>
-      Map<String, dynamic>.from(await _c.request('GET', '/api/v1/readyz') as Map);
+  Future<Map<String, dynamic>> healthz() async => Map<String, dynamic>.from(
+      await _c.request('GET', '/api/v1/healthz') as Map);
+  Future<Map<String, dynamic>> readyz() async => Map<String, dynamic>.from(
+      await _c.request('GET', '/api/v1/readyz') as Map);
 }
 
 class StatusResource {
@@ -309,8 +382,8 @@ class StatusResource {
   StatusResource(this._c);
 
   /// GET /api/v1/status — engine subsystems + adapters + protocols.
-  Future<Map<String, dynamic>> get() async =>
-      Map<String, dynamic>.from(await _c.request('GET', '/api/v1/status') as Map);
+  Future<Map<String, dynamic>> get() async => Map<String, dynamic>.from(
+      await _c.request('GET', '/api/v1/status') as Map);
 }
 
 class OtaResource {
@@ -319,7 +392,9 @@ class OtaResource {
 
   Future<List<Map<String, dynamic>>> list() async {
     final raw = await _c.request('GET', '/api/v1/ota/firmware');
-    return (raw as List).map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    return (raw as List)
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .toList();
   }
 
   /// Upload a firmware blob. The 64 MiB server cap is enforced via the
@@ -333,7 +408,8 @@ class OtaResource {
     String? filename,
     String? notes,
   }) async {
-    final uri = Uri.parse('${_c.baseUrl.replaceAll(RegExp(r'/+$'), '')}/api/v1/ota/firmware');
+    final uri = Uri.parse(
+        '${_c.baseUrl.replaceAll(RegExp(r'/+$'), '')}/api/v1/ota/firmware');
     final req = http.MultipartRequest('POST', uri);
     if (_c.token != null) {
       req.headers['Authorization'] = 'Bearer ${_c.token}';
@@ -343,13 +419,15 @@ class OtaResource {
     req.fields['version'] = version;
     if (notes != null) req.fields['notes'] = notes;
     req.files.add(http.MultipartFile.fromBytes(
-      'file', bytes,
+      'file',
+      bytes,
       filename: filename ?? '$vendor-$version.bin',
     ));
     final streamed = await req.send().timeout(_c.timeout);
     final res = await http.Response.fromStream(streamed);
     final isJson = (res.headers['content-type'] ?? '').contains('json');
-    final parsed = isJson && res.body.isNotEmpty ? jsonDecode(res.body) : res.body;
+    final parsed =
+        isJson && res.body.isNotEmpty ? jsonDecode(res.body) : res.body;
     if (res.statusCode < 200 || res.statusCode >= 300) {
       final detail = parsed is Map && parsed['detail'] is String
           ? parsed['detail'] as String
@@ -361,7 +439,9 @@ class OtaResource {
 
   Future<List<Map<String, dynamic>>> jobs() async {
     final raw = await _c.request('GET', '/api/v1/ota/jobs');
-    return (raw as List).map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    return (raw as List)
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .toList();
   }
 }
 
@@ -371,17 +451,19 @@ class SimulatorsResource {
 
   Future<List<Map<String, dynamic>>> list() async {
     final raw = await _c.request('GET', '/api/v1/simulators');
-    return (raw as List).map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    return (raw as List)
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .toList();
   }
 
   /// Spawn one or more virtual devices. Ops + test only — never in
   /// customer code paths.
   Future<Map<String, dynamic>> spawn({
-    required String vendor,         // "omni" | "tbit"
-    required String transport,      // "tcp" | "tcp_binary" | "mqtt"
-    required String kind,           // "scooter" | "ebike" | "horselock"
+    required String vendor, // "omni" | "tbit"
+    required String transport, // "tcp" | "tcp_binary" | "mqtt"
+    required String kind, // "scooter" | "ebike" | "horselock"
     required int count,
-    List<double>? bbox,             // [south, west, north, east]
+    List<double>? bbox, // [south, west, north, east]
     String? scenario,
   }) async {
     final body = {
@@ -392,12 +474,14 @@ class SimulatorsResource {
       if (bbox != null) 'bbox': bbox,
       if (scenario != null) 'scenario': scenario,
     };
-    final raw = await _c.request('POST', '/api/v1/simulators/spawn', body: body);
+    final raw =
+        await _c.request('POST', '/api/v1/simulators/spawn', body: body);
     return Map<String, dynamic>.from(raw as Map);
   }
 
   Future<Map<String, dynamic>> stop(String id) async {
-    final raw = await _c.request('DELETE', '/api/v1/simulators/${Uri.encodeComponent(id)}');
+    final raw = await _c.request(
+        'DELETE', '/api/v1/simulators/${Uri.encodeComponent(id)}');
     return Map<String, dynamic>.from(raw as Map);
   }
 }
@@ -443,11 +527,14 @@ class ApiKeysSubResource {
 
   Future<List<Map<String, dynamic>>> list() async {
     final raw = await _c.request('GET', '/api/v1/admin/api-keys');
-    return (raw as List).map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    return (raw as List)
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .toList();
   }
 
   Future<Map<String, dynamic>> revoke(String id) async {
-    final raw = await _c.request('DELETE', '/api/v1/admin/api-keys/${Uri.encodeComponent(id)}');
+    final raw = await _c.request(
+        'DELETE', '/api/v1/admin/api-keys/${Uri.encodeComponent(id)}');
     return Map<String, dynamic>.from(raw as Map);
   }
 
@@ -461,14 +548,18 @@ class ApiKeysSubResource {
   /// in your own admin UI.
   Future<List<Map<String, dynamic>>> roles() async {
     final raw = await _c.request('GET', '/api/v1/admin/api-keys/roles');
-    return (raw as List).map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    return (raw as List)
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .toList();
   }
 
   /// Permission groups — scopes organised by resource (devices / events
   /// / commands / OTA / admin). Drives the grouped fine-tuning view.
   Future<List<Map<String, dynamic>>> permissions() async {
     final raw = await _c.request('GET', '/api/v1/admin/api-keys/permissions');
-    return (raw as List).map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    return (raw as List)
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .toList();
   }
 }
 
@@ -496,16 +587,22 @@ class WebhooksSubResource {
 
   Future<List<Map<String, dynamic>>> list() async {
     final raw = await _c.request('GET', '/api/v1/admin/webhooks');
-    return (raw as List).map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    return (raw as List)
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .toList();
   }
 
-  Future<Map<String, dynamic>> update(String id, Map<String, dynamic> patch) async {
-    final raw = await _c.request('PATCH', '/api/v1/admin/webhooks/${Uri.encodeComponent(id)}', body: patch);
+  Future<Map<String, dynamic>> update(
+      String id, Map<String, dynamic> patch) async {
+    final raw = await _c.request(
+        'PATCH', '/api/v1/admin/webhooks/${Uri.encodeComponent(id)}',
+        body: patch);
     return Map<String, dynamic>.from(raw as Map);
   }
 
   Future<void> delete(String id) async {
-    await _c.request('DELETE', '/api/v1/admin/webhooks/${Uri.encodeComponent(id)}');
+    await _c.request(
+        'DELETE', '/api/v1/admin/webhooks/${Uri.encodeComponent(id)}');
   }
 
   Future<List<Map<String, dynamic>>> deliveries({
@@ -514,13 +611,16 @@ class WebhooksSubResource {
     int? minAttempt,
     int? limit,
   }) async {
-    final raw = await _c.request('GET', '/api/v1/admin/webhooks/deliveries', query: {
+    final raw =
+        await _c.request('GET', '/api/v1/admin/webhooks/deliveries', query: {
       if (since != null) 'since': since,
       if (webhookId != null) 'webhook_id': webhookId,
       if (minAttempt != null) 'min_attempt': minAttempt,
       if (limit != null) 'limit': limit,
     });
-    return (raw as List).map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    return (raw as List)
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .toList();
   }
 }
 
@@ -529,11 +629,14 @@ class ServicesSubResource {
   ServicesSubResource(this._c);
 
   Future<Map<String, dynamic>> mqttReconnect() async =>
-      Map<String, dynamic>.from(await _c.request('POST', '/api/v1/admin/services/mqtt/reconnect') as Map);
+      Map<String, dynamic>.from(await _c.request(
+          'POST', '/api/v1/admin/services/mqtt/reconnect') as Map);
   Future<Map<String, dynamic>> pluginsReload() async =>
-      Map<String, dynamic>.from(await _c.request('POST', '/api/v1/admin/services/plugins/reload') as Map);
-  Future<Map<String, dynamic>> cacheClear() async =>
-      Map<String, dynamic>.from(await _c.request('POST', '/api/v1/admin/services/cache/clear') as Map);
+      Map<String, dynamic>.from(await _c.request(
+          'POST', '/api/v1/admin/services/plugins/reload') as Map);
+  Future<Map<String, dynamic>> cacheClear() async => Map<String, dynamic>.from(
+      await _c.request('POST', '/api/v1/admin/services/cache/clear') as Map);
   Future<Map<String, dynamic>> webhooksFlush() async =>
-      Map<String, dynamic>.from(await _c.request('POST', '/api/v1/admin/services/webhooks/flush') as Map);
+      Map<String, dynamic>.from(await _c.request(
+          'POST', '/api/v1/admin/services/webhooks/flush') as Map);
 }

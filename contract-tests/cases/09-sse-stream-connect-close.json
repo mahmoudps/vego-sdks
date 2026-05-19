@@ -1,0 +1,19 @@
+{
+  "id": "sse-stream-connect-close",
+  "title": "GET /events?stream=true opens text/event-stream and closes within 12s",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/events?stream=true",
+    "headers": {
+      "Accept": "text/event-stream"
+    },
+    "mode": "sse",
+    "max_seconds": 12
+  },
+  "expect": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "sse_min_events": 5,
+    "sse_terminal_event": "end"
+  }
+}

@@ -17,7 +17,7 @@ class ProductsResource:
     reloaded by ops — the SDK only exposes read access.
     """
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(

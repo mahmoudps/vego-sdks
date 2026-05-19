@@ -17,7 +17,7 @@ class TenantsResource:
     returns one row in that case (the default tenant).
     """
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(self) -> list[Tenant]:

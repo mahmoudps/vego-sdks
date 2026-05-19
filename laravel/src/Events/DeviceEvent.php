@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Vego\Iot\Laravel\Events;
 
 /**
- * Convenience subclass dispatched for every webhook whose `kind` begins
- * with `device.` (e.g. `device.online`, `device.offline`,
- * `device.location`). Lets host applications register handlers narrowly
- * without filtering on string prefixes:
+ * Convenience subclass dispatched for every device-scoped webhook,
+ * including Device Twin patches. Lets host applications register handlers
+ * narrowly without filtering on string prefixes:
  *
  *   Event::listen(DeviceEvent::class, function (DeviceEvent $e) {
  *       Redis::set('fleet:lastseen:' . $e->deviceId(), now()->toIso8601String());
@@ -30,5 +29,17 @@ final class DeviceEvent extends VegoIotEvent
     {
         $id = $this->payload['device_id'] ?? null;
         return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Present for `kind === "device_twin.reported.patch"`; matches REST
+     * `GET /devices/{id}/twin` and the WebSocket frame.
+     *
+     * @return array<string,mixed>
+     */
+    public function deviceTwin(): array
+    {
+        $twin = $this->payload['device_twin'] ?? [];
+        return is_array($twin) ? $twin : [];
     }
 }

@@ -65,8 +65,8 @@ def from_response(status: int, detail: str, body: Any = None) -> VegoError:
 
 
 __all__ = [
-    "VegoError",
     "VegoAuthError",
+    "VegoError",
     "VegoNotFoundError",
     "VegoRateLimitError",
     "VegoServerError",

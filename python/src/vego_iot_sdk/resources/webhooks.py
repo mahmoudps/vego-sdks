@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from ..types import Webhook, WebhookDelivery, UUID
+from ..types import UUID, Webhook, WebhookDelivery
 
 if TYPE_CHECKING:
     from ..client import VegoClient
@@ -18,7 +18,7 @@ class WebhooksResource:
     covers the subscription CRUD surface.
     """
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(self) -> list[Webhook]:

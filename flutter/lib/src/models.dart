@@ -20,6 +20,7 @@ class Device {
   final DateTime? lastSeenAt;
   final Map<String, String> fwVersions;
   final Map<String, dynamic> tags;
+  final Map<String, dynamic> deviceTwin;
   final double? lastBatterySoc;
   final double? lastBatteryVoltageV;
   final double? lastLat;
@@ -40,6 +41,7 @@ class Device {
     this.lastSeenAt,
     this.fwVersions = const {},
     this.tags = const {},
+    this.deviceTwin = const {},
     this.lastBatterySoc,
     this.lastBatteryVoltageV,
     this.lastLat,
@@ -62,6 +64,8 @@ class Device {
         fwVersions: Map<String, String>.from(
             (j['fw_versions'] as Map?)?.cast<String, String>() ?? const {}),
         tags: Map<String, dynamic>.from((j['tags'] as Map?) ?? const {}),
+        deviceTwin:
+            Map<String, dynamic>.from((j['device_twin'] as Map?) ?? const {}),
         lastBatterySoc: _num(j['last_battery_soc'])?.toDouble(),
         lastBatteryVoltageV: _num(j['last_battery_voltage_v'])?.toDouble(),
         lastLat: _num(j['last_lat'])?.toDouble(),
@@ -84,6 +88,7 @@ class VegoEvent {
   final String deviceId;
   final DateTime? time;
   final DateTime? receivedAt;
+
   /// Top-level fields the engine pulls out (lat/lng for location,
   /// voltage_pct for heartbeat, etc.). Same shape as the wire JSON.
   final Map<String, dynamic> rawJson;
@@ -109,6 +114,11 @@ class VegoEvent {
   Map<String, dynamic> get payload =>
       (rawJson['payload'] as Map?)?.cast<String, dynamic>() ?? const {};
 
+  /// Present on `kind == "device_twin.reported.patch"`. This is the same
+  /// Device Twin projection returned by REST `devices.twin(id)`.
+  Map<String, dynamic> get deviceTwin =>
+      (rawJson['device_twin'] as Map?)?.cast<String, dynamic>() ?? const {};
+
   T? field<T>(String key) => rawJson[key] as T?;
 
   // Common typed accessors so callers don't have to cast.
@@ -125,11 +135,12 @@ class VegoEvent {
 ///
 ///   Commands.unlock(userId: 42)
 ///   Commands.voicePrompt('welcome')
-///   Commands.setParam({'PULSE': '120'})
+///   Commands.setLed(headLight: 'on')
 class Commands {
   Commands._();
 
-  static Map<String, dynamic> unlock({int userId = 0, bool resetRideTime = true}) =>
+  static Map<String, dynamic> unlock(
+          {int userId = 0, bool resetRideTime = true}) =>
       {'name': 'unlock', 'user_id': userId, 'reset_ride_time': resetRideTime};
 
   static Map<String, dynamic> lock() => {'name': 'lock'};
@@ -147,6 +158,11 @@ class Commands {
 
   static Map<String, dynamic> voicePrompt(Object voiceId) =>
       {'name': 'voice_prompt', 'voice_id': voiceId};
+  static Map<String, dynamic> setLed({
+    String headLight = 'on',
+    String rearLight = 'off',
+  }) =>
+      {'name': 'set_led', 'head_light': headLight, 'rear_light': rearLight};
   static Map<String, dynamic> queryParam(List<String> parameters) =>
       {'name': 'query_param', 'parameters': parameters};
   static Map<String, dynamic> setParam(Map<String, String> values) =>
@@ -167,7 +183,8 @@ class Commands {
     int unlockIntervalSec = 60,
     int backupIntervalSec = 240,
     int periodPosGapMin = 60,
-  }) => {
+  }) =>
+      {
         'name': 'set_tracking',
         'tracking_enabled': trackingEnabled,
         'lock_interval_sec': lockIntervalSec,
@@ -235,9 +252,11 @@ class VendorAdapter {
         description: j['description'] as String? ?? '',
         package: j['package'] as String? ?? '',
         version: j['version'] as String? ?? '',
-        capabilities: List<String>.from((j['capabilities'] as List?) ?? const []),
+        capabilities:
+            List<String>.from((j['capabilities'] as List?) ?? const []),
         transports: List<String>.from((j['transports'] as List?) ?? const []),
-        deviceKinds: List<String>.from((j['device_kinds'] as List?) ?? const []),
+        deviceKinds:
+            List<String>.from((j['device_kinds'] as List?) ?? const []),
       );
 }
 
@@ -261,13 +280,16 @@ class VendorCatalog {
         voices: List<Map<String, dynamic>>.from(
             (j['voices'] as List?)?.cast<Map<String, dynamic>>() ?? const []),
         parameters: List<Map<String, dynamic>>.from(
-            (j['parameters'] as List?)?.cast<Map<String, dynamic>>() ?? const []),
+            (j['parameters'] as List?)?.cast<Map<String, dynamic>>() ??
+                const []),
         remoteControl: List<Map<String, dynamic>>.from(
-            (j['remote_control'] as List?)?.cast<Map<String, dynamic>>() ?? const []),
+            (j['remote_control'] as List?)?.cast<Map<String, dynamic>>() ??
+                const []),
         alarms: List<Map<String, dynamic>>.from(
             (j['alarms'] as List?)?.cast<Map<String, dynamic>>() ?? const []),
         autoEvents: List<Map<String, dynamic>>.from(
-            (j['auto_events'] as List?)?.cast<Map<String, dynamic>>() ?? const []),
+            (j['auto_events'] as List?)?.cast<Map<String, dynamic>>() ??
+                const []),
       );
 }
 
@@ -277,7 +299,8 @@ class AuthSession {
   final String role;
   final String email;
 
-  const AuthSession({required this.accessToken, required this.role, required this.email});
+  const AuthSession(
+      {required this.accessToken, required this.role, required this.email});
 
   factory AuthSession.fromJson(Map<String, dynamic> j) => AuthSession(
         accessToken: j['access_token'] as String,

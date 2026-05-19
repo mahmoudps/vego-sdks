@@ -5,19 +5,21 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING, Any, Literal
 
-from ..types import CommandAck, UUID
+from ..types import UUID, CommandAck
 
 if TYPE_CHECKING:
     from ..client import VegoClient
 
 
 Transport = Literal["tcp", "tcp_binary", "mqtt", "ble"]
+LightState = Literal["off", "on", "flash"]
+ExternalLockTarget = Literal["battery", "cable", "helmet", "hub"]
 
 
 class CommandsResource:
     """Dispatch canonical commands to any device the SDK can reach."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def dispatch(
@@ -40,6 +42,93 @@ class CommandsResource:
             body["transport"] = transport
         return await self._client._request(
             "POST", "/api/v1/commands", json=body
+        )
+
+    async def unlock(
+        self,
+        device_id: UUID,
+        *,
+        user_id: int = 0,
+        reset_ride_time: bool = True,
+        transport: Transport | None = None,
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id,
+            {
+                "name": "unlock",
+                "user_id": user_id,
+                "reset_ride_time": reset_ride_time,
+            },
+            transport=transport,
+        )
+
+    async def lock(
+        self,
+        device_id: UUID,
+        *,
+        transport: Transport | None = None,
+    ) -> CommandAck:
+        return await self.dispatch(device_id, {"name": "lock"}, transport=transport)
+
+    async def unlock_external(
+        self,
+        device_id: UUID,
+        *,
+        target: ExternalLockTarget,
+        transport: Transport | None = None,
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id,
+            {"name": "unlock_external", "target": target},
+            transport=transport,
+        )
+
+    async def lock_external(
+        self,
+        device_id: UUID,
+        *,
+        target: ExternalLockTarget,
+        transport: Transport | None = None,
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id,
+            {"name": "lock_external", "target": target},
+            transport=transport,
+        )
+
+    async def battery_swap(
+        self,
+        device_id: UUID,
+        *,
+        operation: Literal["unlock", "lock"],
+        transport: Transport | None = None,
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id,
+            {"name": "battery_swap", "operation": operation},
+            transport=transport,
+        )
+
+    async def set_led(
+        self,
+        device_id: UUID,
+        *,
+        head_light: LightState = "on",
+        rear_light: LightState = "off",
+        transport: Transport | None = None,
+    ) -> CommandAck:
+        """M131/Omni light control.
+
+        Use ``set_param`` only for TBIT parameter-bag writes.
+        """
+        return await self.dispatch(
+            device_id,
+            {
+                "name": "set_led",
+                "head_light": head_light,
+                "rear_light": rear_light,
+            },
+            transport=transport,
         )
 
     async def schemas(self) -> dict[str, Any]:
@@ -79,4 +168,4 @@ class CommandsResource:
         )
 
 
-__all__ = ["CommandsResource", "Transport"]
+__all__ = ["CommandsResource", "ExternalLockTarget", "LightState", "Transport"]

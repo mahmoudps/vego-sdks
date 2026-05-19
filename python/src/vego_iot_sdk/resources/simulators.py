@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 class SimulatorsResource:
     """Operator-facing test-device controller."""
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(self) -> list[SimRun]:

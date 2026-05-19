@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from vego_iot_sdk import collect, paginate
 
 

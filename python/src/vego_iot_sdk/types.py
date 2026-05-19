@@ -14,13 +14,20 @@ from __future__ import annotations
 
 from typing import Any, Literal, TypedDict
 
-
 # --- core primitives ------------------------------------------------------
 
 UUID = str
 ISODate = str
 
-DeviceKind = Literal["scooter", "ebike", "horselock", "bike", "unknown"]
+DeviceKind = Literal[
+    "scooter",
+    "ebike",
+    "horselock",
+    "bike",
+    "battery",
+    "cabinet",
+    "unknown",
+]
 TargetMode = Literal["live", "simulated"]
 TransportKind = Literal[
     "tcp",
@@ -32,6 +39,57 @@ TransportKind = Literal[
 
 
 # --- device --------------------------------------------------------------
+
+
+TwinFieldStatus = Literal[
+    "confirmed",
+    "pending",
+    "stale",
+    "unsupported",
+    "not_reported",
+    "unknown",
+]
+
+
+class DeviceTwinFieldSource(TypedDict, total=False):
+    kind: str
+    time: ISODate | None
+
+
+class DeviceTwinField(TypedDict, total=False):
+    value: Any
+    status: TwinFieldStatus
+    source: DeviceTwinFieldSource | None
+    source_kind: str | None
+    source_event_id: str | None
+    origin: str | None
+    reported_at: ISODate | None
+    observed_at: ISODate | None
+    stale_at: ISODate | None
+    confidence: str | None
+
+
+class DeviceTwinReported(TypedDict, total=False):
+    headlight: DeviceTwinField
+    rear_light: DeviceTwinField
+    locks: dict[str, DeviceTwinField]
+    ride_state: DeviceTwinField
+    battery: dict[str, Any]
+    charging: DeviceTwinField
+    signal: dict[str, Any]
+    gps: dict[str, Any]
+    error: dict[str, Any]
+
+
+class DeviceTwin(TypedDict, total=False):
+    schema_version: int
+    reported: DeviceTwinReported
+    desired: dict[str, Any]
+    delta: dict[str, Any]
+    capabilities: dict[str, Any]
+    version: int
+    last_reported_at: ISODate | None
+    last_desired_at: ISODate | None
 
 
 class Device(TypedDict, total=False):
@@ -58,14 +116,52 @@ class Device(TypedDict, total=False):
     last_error_code: int | None
     last_iot_vpc: int | None
     last_event_time: ISODate | None
+    device_twin: DeviceTwin
 
 
 class DevicesQuery(TypedDict, total=False):
+    q: str
+    status: str
     vendor: str
     device_kind: DeviceKind
     imei: str
+    target_mode: TargetMode
+    lifecycle: str
+    tag: str
+    sort: str
+    cursor: str
     offset: int
     limit: int
+
+
+class DeviceCreate(TypedDict, total=False):
+    imei: str
+    vendor: str
+    adapter_name: str
+    device_kind: DeviceKind
+    hardware_type: str | None
+    target_mode: TargetMode
+    lifecycle_state: str
+    label: str | None
+    tags: dict[str, Any]
+    note: str | None
+
+
+class DeviceSummary(TypedDict, total=False):
+    total: int
+    online: int
+    offline: int
+    alarmed: int
+    charging: int
+    low_battery: int
+    maintenance: int
+    simulated: int
+    live: int
+    never_seen: int
+    stale: int
+    by_vendor: dict[str, int]
+    by_kind: dict[str, int]
+    by_lifecycle: dict[str, int]
 
 
 class DeviceSession(TypedDict, total=False):
@@ -94,6 +190,8 @@ EventKind = Literal[
     "bms_info",
     "battery_pack",
     "config_info",
+    "device_twin.reported.patch",
+    "device_twin.desired.patch",
     "user_behavior",
     "rfid_event",
     "rfid_admin_ack",
@@ -137,6 +235,11 @@ class Event(TypedDict, total=False):
     operate: Literal["lock", "unlock"]
     lock_target: Literal["vehicle", "battery", "cable", "helmet", "hub"]
     result: Literal["success", "failure"]
+    device_twin: DeviceTwin
+    patch: dict[str, Any]
+    source_event_kind: str
+    source_event_id: str | None
+    twin_version: int
 
 
 CanonicalEvent = Event
@@ -518,52 +621,59 @@ class NotificationAck(TypedDict, total=False):
 
 __all__ = [
     "UUID",
-    "ISODate",
-    "DeviceKind",
-    "TargetMode",
-    "TransportKind",
-    "Device",
-    "DevicesQuery",
-    "DeviceSession",
-    "EventKind",
-    "Event",
-    "CanonicalEvent",
-    "EventsQuery",
-    "Command",
-    "CanonicalCommand",
-    "CommandAck",
-    "VendorAdapter",
-    "VendorCatalog",
-    "VendorCatalogVoice",
-    "VendorCatalogParameter",
-    "VendorCatalogEntry",
-    "AuthSession",
-    "FirmwareImage",
-    "OtaJob",
-    "OtaCampaign",
-    "OtaCampaignStatus",
     "ApiKey",
-    "ApiKeySummary",
     "ApiKeyRolePreset",
-    "PermissionGroup",
-    "Webhook",
-    "WebhookDelivery",
-    "SimRun",
-    "SimSpawnRequest",
-    "Operator",
-    "Tenant",
-    "MeOut",
+    "ApiKeySummary",
     "AuditRow",
-    "Report",
-    "ReportParamDef",
+    "AuthSession",
+    "CanonicalCommand",
+    "CanonicalEvent",
+    "Command",
+    "CommandAck",
+    "DataClassification",
+    "Device",
+    "DeviceCreate",
+    "DeviceKind",
+    "DeviceSession",
+    "DeviceSummary",
+    "DeviceTwin",
+    "DeviceTwinField",
+    "DeviceTwinFieldSource",
+    "DeviceTwinReported",
+    "DevicesQuery",
+    "Event",
+    "EventKind",
+    "EventsQuery",
+    "FirmwareImage",
+    "Geofence",
+    "ISODate",
     "MaintenanceStatus",
     "MaintenanceTask",
-    "Geofence",
-    "Product",
-    "ProductLifecycle",
-    "DataClassification",
+    "MeOut",
+    "NotificationAck",
+    "NotificationItem",
     "NotificationKind",
     "NotificationSeverity",
-    "NotificationItem",
-    "NotificationAck",
+    "Operator",
+    "OtaCampaign",
+    "OtaCampaignStatus",
+    "OtaJob",
+    "PermissionGroup",
+    "Product",
+    "ProductLifecycle",
+    "Report",
+    "ReportParamDef",
+    "SimRun",
+    "SimSpawnRequest",
+    "TargetMode",
+    "Tenant",
+    "TransportKind",
+    "TwinFieldStatus",
+    "VendorAdapter",
+    "VendorCatalog",
+    "VendorCatalogEntry",
+    "VendorCatalogParameter",
+    "VendorCatalogVoice",
+    "Webhook",
+    "WebhookDelivery",
 ]

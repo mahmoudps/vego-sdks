@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from ..types import MaintenanceTask, UUID
+from ..types import UUID, MaintenanceTask
 
 if TYPE_CHECKING:
     from ..client import VegoClient
@@ -17,7 +17,7 @@ class MaintenanceResource:
     graceful degradation across mixed-version fleets.
     """
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(self) -> list[MaintenanceTask]:

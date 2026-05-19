@@ -20,7 +20,7 @@ class ReportsResource:
         disk or to an HTTP response.
     """
 
-    def __init__(self, client: "VegoClient") -> None:
+    def __init__(self, client: VegoClient) -> None:
         self._client = client
 
     async def list(self) -> list[Report]:
