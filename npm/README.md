@@ -21,7 +21,7 @@ pnpm add @vego/iot-sdk
 Early adopter / pre-publish install — fetch directly from the public SDK repo:
 
 ```bash
-npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.4.tar.gz
+npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.5.tar.gz
 ```
 
 Pin release tags for production. Current release metadata is in

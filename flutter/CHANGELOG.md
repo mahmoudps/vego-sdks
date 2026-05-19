@@ -4,6 +4,12 @@ All notable changes to the `vego_iot` Flutter / Dart SDK are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the SDK adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.5 - 2026-05-19
+
+### Changed
+- Restore lockstep version metadata across `VERSION`, package manifests,
+  archive links, and the Python runtime `__version__`.
+
 ## 0.1.4 - 2026-05-19
 
 ### Added

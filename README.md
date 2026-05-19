@@ -12,10 +12,10 @@ JWT-bearer plus long-lived API keys (`vego_iot_...`) — both ride
 
 | Field | Value |
 | ----- | ----- |
-| SDK version | `0.1.4` |
-| Release tag | `sdks-v0.1.4` |
-| ZIP archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.4.zip> |
-| tar.gz archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.4.tar.gz> |
+| SDK version | `0.1.5` |
+| Release tag | `sdks-v0.1.5` |
+| ZIP archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.5.zip> |
+| tar.gz archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.5.tar.gz> |
 | Machine manifest | [`sdk-manifest.json`](./sdk-manifest.json) |
 
 Production integrations should pin a release tag. Tracking `main` is

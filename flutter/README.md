@@ -12,7 +12,7 @@ Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-
 
 ```yaml
 dependencies:
-  vego_iot: ^0.1.4
+  vego_iot: ^0.1.5
 ```
 
 ```bash
@@ -26,7 +26,7 @@ dependencies:
   vego_iot:
     git:
       url: https://github.com/mahmoudps/vego-sdks
-      ref: sdks-v0.1.4
+      ref: sdks-v0.1.5
       path: flutter
 ```
 
