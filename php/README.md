@@ -2,7 +2,6 @@
 
 Official PHP SDK for the Vego IoT Engine — a typed REST + WebSocket client for fleet, telematics, and lock-management workflows.
 
-![packagist](https://img.shields.io/packagist/v/vego/iot-sdk)
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![php](https://img.shields.io/badge/php-%E2%89%A58.1-777bb4)
 
@@ -10,21 +9,11 @@ Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-
 
 ## Installation
 
-```bash
-composer require vego/iot-sdk
-```
-
-Optional — enable the streaming client:
+Supported install today: pin the public SDK repo tag and point Composer
+at the checked-out package path:
 
 ```bash
-composer require ratchet/pawl
-```
-
-Early adopter / pre-Packagist install — pin the public SDK repo tag and
-point Composer at the checked-out package path:
-
-```bash
-git clone --branch sdks-v0.1.5 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.1.6 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json
@@ -36,6 +25,19 @@ git clone --branch sdks-v0.1.5 --depth 1 https://github.com/mahmoudps/vego-sdks.
     "vego/iot-sdk": "*"
   }
 }
+```
+
+Future registry command, after Packagist publication and clean smoke
+install are confirmed:
+
+```bash
+composer require vego/iot-sdk
+```
+
+Optional — enable the streaming client:
+
+```bash
+composer require ratchet/pawl
 ```
 
 ## Quickstart

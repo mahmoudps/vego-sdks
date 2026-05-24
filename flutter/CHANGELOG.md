@@ -4,6 +4,13 @@ All notable changes to the `vego_iot` Flutter / Dart SDK are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the SDK adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.6 - 2026-05-24
+
+### Changed
+- Clarify that the supported pre-launch install source is the immutable
+  public SDK tag, while pub.dev remains a future registry target until
+  publication and smoke checks pass.
+
 ## 0.1.5 - 2026-05-19
 
 ### Changed

@@ -2,7 +2,6 @@
 
 Official Flutter / Dart SDK for the Vego IoT Engine — a typed REST + WebSocket client for fleet, telematics, and lock-management workflows.
 
-![pub](https://img.shields.io/pub/v/vego_iot)
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![dart](https://img.shields.io/badge/dart-%E2%89%A53.0-0175c2)
 
@@ -10,24 +9,27 @@ Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-
 
 ## Installation
 
-```yaml
-dependencies:
-  vego_iot: ^0.1.5
-```
-
-```bash
-flutter pub get
-```
-
-Early adopter / pre-pub.dev install — depend on the public SDK repo via git:
+Supported install today, pinned to the immutable public SDK release:
 
 ```yaml
 dependencies:
   vego_iot:
     git:
       url: https://github.com/mahmoudps/vego-sdks
-      ref: sdks-v0.1.5
+      ref: sdks-v0.1.6
       path: flutter
+```
+
+```bash
+flutter pub get
+```
+
+Future registry dependency, after pub.dev publication and clean smoke
+install are confirmed:
+
+```yaml
+dependencies:
+  vego_iot: ^0.1.6
 ```
 
 ## Quickstart

@@ -12,24 +12,31 @@ JWT-bearer plus long-lived API keys (`vego_iot_...`) — both ride
 
 | Field | Value |
 | ----- | ----- |
-| SDK version | `0.1.5` |
-| Release tag | `sdks-v0.1.5` |
-| ZIP archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.5.zip> |
-| tar.gz archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.5.tar.gz> |
+| SDK version | `0.1.6` |
+| Release tag | `sdks-v0.1.6` |
+| ZIP archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.6.zip> |
+| tar.gz archive | <https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.6.tar.gz> |
 | Machine manifest | [`sdk-manifest.json`](./sdk-manifest.json) |
 
 Production integrations should pin a release tag. Tracking `main` is
 reserved for local development against the latest mirror.
 
+## Supported install source today
+
+The public SDK repository and immutable release archives are the
+supported distribution source for `0.1.6`. Public registries are release
+targets, but they are not a supported install source until each package
+exists in its registry and a smoke install passes from a clean machine.
+
 ## Available SDKs
 
-| Language / framework | Package | Registry | Install | Docs |
-| -------------------- | ------- | -------- | ------- | ---- |
-| TypeScript / JavaScript | `@vego/iot-sdk` | [npm](https://www.npmjs.com/package/@vego/iot-sdk) | `npm install @vego/iot-sdk` | [`./npm`](./npm) |
-| Python 3.9+ | `vego-iot-sdk` | [PyPI](https://pypi.org/project/vego-iot-sdk/) | `pip install vego-iot-sdk` | [`./python`](./python) |
-| PHP 8.1+ | `vego/iot-sdk` | [Packagist](https://packagist.org/packages/vego/iot-sdk) | `composer require vego/iot-sdk` | [`./php`](./php) |
-| Laravel 10 / 11 / 12 | `vego/iot-laravel` | [Packagist](https://packagist.org/packages/vego/iot-laravel) | `composer require vego/iot-laravel` | [`./laravel`](./laravel) |
-| Flutter / Dart 3+ | `vego_iot` | [pub.dev](https://pub.dev/packages/vego_iot) | `flutter pub add vego_iot` | [`./flutter`](./flutter) |
+| Language / framework | Package | Supported install today | Future registry command | Docs |
+| -------------------- | ------- | ----------------------- | ----------------------- | ---- |
+| TypeScript / JavaScript | `@vego/iot-sdk` | `npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.6.tar.gz` | `npm install @vego/iot-sdk` | [`./npm`](./npm) |
+| Python 3.10+ | `vego-iot-sdk` | `pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.6#subdirectory=python"` | `pip install vego-iot-sdk` | [`./python`](./python) |
+| PHP 8.1+ | `vego/iot-sdk` | Composer path repository from the `sdks-v0.1.6` checkout | `composer require vego/iot-sdk` | [`./php`](./php) |
+| Laravel 10 / 11 / 12 | `vego/iot-laravel` | Composer path repositories from the `sdks-v0.1.6` checkout | `composer require vego/iot-laravel` | [`./laravel`](./laravel) |
+| Flutter / Dart 3+ | `vego_iot` | Git dependency on `mahmoudps/vego-sdks`, ref `sdks-v0.1.6`, path `flutter` | `flutter pub add vego_iot` | [`./flutter`](./flutter) |
 
 ## Common quickstart
 

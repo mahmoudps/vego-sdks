@@ -7,14 +7,17 @@ loops.
 
 ## Install
 
+Supported install today, pinned to the immutable public SDK release:
+
 ```bash
-pip install vego-iot-sdk
+pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.6#subdirectory=python"
 ```
 
-Pre-publish source install from the public SDK repo:
+Future registry command, after PyPI publication and clean smoke install
+are confirmed:
 
 ```bash
-pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.5#subdirectory=python"
+pip install vego-iot-sdk
 ```
 
 Requires Python 3.10 or newer. The only runtime dependencies are

@@ -2,7 +2,6 @@
 
 Laravel package for the Vego IoT Engine — service provider, facade, config publishing, queue jobs, and a broadcast bridge over the [`vego/iot-sdk`](../php) PHP SDK.
 
-![packagist](https://img.shields.io/packagist/v/vego/iot-laravel)
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![laravel](https://img.shields.io/badge/laravel-10%20%7C%2011%20%7C%2012-ff2d20)
 
@@ -10,17 +9,11 @@ PHP 8.1+; Laravel 10, 11, or 12.
 
 ## Installation
 
-```bash
-composer require vego/iot-laravel
-php artisan vendor:publish --tag=vego-iot-config
-```
-
-The service provider auto-registers via Laravel's package discovery — no manual `config/app.php` edits needed.
-
-Verified pre-launch install from a local SDK checkout:
+Supported install today: pin the public SDK repo tag and point Composer
+at the checked-out PHP and Laravel package paths:
 
 ```bash
-git clone --branch sdks-v0.1.5 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.1.6 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json
@@ -40,6 +33,16 @@ git clone --branch sdks-v0.1.5 --depth 1 https://github.com/mahmoudps/vego-sdks.
 composer update vego/iot-sdk vego/iot-laravel
 php artisan vendor:publish --tag=vego-iot-config
 ```
+
+Future registry command, after Packagist publication and clean smoke
+install are confirmed:
+
+```bash
+composer require vego/iot-laravel
+php artisan vendor:publish --tag=vego-iot-config
+```
+
+The service provider auto-registers via Laravel's package discovery — no manual `config/app.php` edits needed.
 
 Then configure `.env`:
 

@@ -2,7 +2,6 @@
 
 Official TypeScript / JavaScript SDK for the Vego IoT Engine — a typed REST + WebSocket client for fleet, telematics, and lock-management workflows.
 
-![npm](https://img.shields.io/npm/v/@vego/iot-sdk)
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen)
 
@@ -10,18 +9,21 @@ Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-
 
 ## Installation
 
+Supported install today, pinned to the immutable public SDK release:
+
+```bash
+npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.6.tar.gz
+```
+
+Future registry command, after npm publication and clean smoke install
+are confirmed:
+
 ```bash
 npm install @vego/iot-sdk
 # or
 yarn add @vego/iot-sdk
 # or
 pnpm add @vego/iot-sdk
-```
-
-Early adopter / pre-publish install — fetch directly from the public SDK repo:
-
-```bash
-npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.5.tar.gz
 ```
 
 Pin release tags for production. Current release metadata is in

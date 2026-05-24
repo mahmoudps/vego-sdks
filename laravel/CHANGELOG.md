@@ -4,6 +4,13 @@ All notable changes to the `vego/iot-laravel` package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.6 - 2026-05-24
+
+### Changed
+- Clarify that the supported pre-launch install source is the immutable
+  public SDK tag, while Packagist remains a future registry target until
+  publication and smoke checks pass.
+
 ## 0.1.5 - 2026-05-19
 
 ### Changed
