@@ -126,6 +126,18 @@ export interface Device {
   hardware_type: string | null;
   target_mode: TargetMode;
   last_seen_at: ISODate | null;
+  /** Freshness status computed by the engine from last_seen_at. */
+  online?: boolean;
+  status?: "online" | "offline" | string;
+  status_reason?:
+    | "never_seen"
+    | "clock_skew_last_seen_in_future"
+    | "fresh_transport_ingress"
+    | `last_seen_older_than_${number}s`
+    | string;
+  status_checked_at?: ISODate | null;
+  status_age_seconds?: number | null;
+  online_window_seconds?: number;
   fw_versions: Record<string, string>;
   tags: Record<string, unknown>;
   // Phase B snapshot fields — engine writes them on every persisted event so

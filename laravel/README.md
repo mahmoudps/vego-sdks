@@ -13,7 +13,7 @@ Supported install today: pin the public SDK repo tag and point Composer
 at the checked-out PHP and Laravel package paths:
 
 ```bash
-git clone --branch sdks-v0.1.6 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.1.7 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json

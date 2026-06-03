@@ -12,7 +12,7 @@ Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-
 Supported install today, pinned to the immutable public SDK release:
 
 ```bash
-npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.6.tar.gz
+npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.7.tar.gz
 ```
 
 Future registry command, after npm publication and clean smoke install

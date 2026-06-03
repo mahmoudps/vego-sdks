@@ -10,7 +10,7 @@ loops.
 Supported install today, pinned to the immutable public SDK release:
 
 ```bash
-pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.6#subdirectory=python"
+pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.7#subdirectory=python"
 ```
 
 Future registry command, after PyPI publication and clean smoke install

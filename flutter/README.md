@@ -16,7 +16,7 @@ dependencies:
   vego_iot:
     git:
       url: https://github.com/mahmoudps/vego-sdks
-      ref: sdks-v0.1.6
+      ref: sdks-v0.1.7
       path: flutter
 ```
 
@@ -29,7 +29,7 @@ install are confirmed:
 
 ```yaml
 dependencies:
-  vego_iot: ^0.1.6
+  vego_iot: ^0.1.7
 ```
 
 ## Quickstart

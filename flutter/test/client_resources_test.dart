@@ -41,6 +41,12 @@ void main() {
       'adapter_name': 'omni.m131_scooter.mqtt',
       'device_kind': 'scooter',
       'target_mode': 'live',
+      'online': true,
+      'status': 'online',
+      'status_reason': 'fresh_transport_ingress',
+      'status_checked_at': '2026-06-03T10:00:00Z',
+      'status_age_seconds': 42,
+      'online_window_seconds': 300,
       'device_twin': twin,
     });
     final event = VegoEvent.fromJson({
@@ -52,6 +58,9 @@ void main() {
     });
 
     expect(device.deviceTwin['reported']['headlight']['value'], 'on');
+    expect(device.online, isTrue);
+    expect(device.statusReason, 'fresh_transport_ingress');
+    expect(device.onlineWindowSeconds, 300);
     expect(event.deviceTwin['reported']['headlight']['value'], 'on');
   });
 

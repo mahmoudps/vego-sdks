@@ -4,6 +4,13 @@ All notable changes to the `vego_iot` Flutter / Dart SDK are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the SDK adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.7 - 2026-06-03
+
+### Added
+- Add engine-computed device freshness fields to `Device`: `online`,
+  `status`, `statusReason`, `statusCheckedAt`, `statusAgeSeconds`, and
+  `onlineWindowSeconds`.
+
 ## 0.1.6 - 2026-05-24
 
 ### Changed

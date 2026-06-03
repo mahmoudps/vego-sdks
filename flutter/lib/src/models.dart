@@ -18,6 +18,12 @@ class Device {
   final String? hardwareType;
   final String targetMode;
   final DateTime? lastSeenAt;
+  final bool online;
+  final String status;
+  final String statusReason;
+  final DateTime? statusCheckedAt;
+  final int? statusAgeSeconds;
+  final int onlineWindowSeconds;
   final Map<String, String> fwVersions;
   final Map<String, dynamic> tags;
   final Map<String, dynamic> deviceTwin;
@@ -39,6 +45,12 @@ class Device {
     this.label,
     this.hardwareType,
     this.lastSeenAt,
+    this.online = false,
+    this.status = 'offline',
+    this.statusReason = 'never_seen',
+    this.statusCheckedAt,
+    this.statusAgeSeconds,
+    this.onlineWindowSeconds = 300,
     this.fwVersions = const {},
     this.tags = const {},
     this.deviceTwin = const {},
@@ -61,6 +73,13 @@ class Device {
         hardwareType: j['hardware_type'] as String?,
         targetMode: j['target_mode'] as String? ?? 'live',
         lastSeenAt: _date(j['last_seen_at']),
+        online: j['online'] as bool? ?? false,
+        status: j['status'] as String? ?? 'offline',
+        statusReason: j['status_reason'] as String? ?? 'never_seen',
+        statusCheckedAt: _date(j['status_checked_at']),
+        statusAgeSeconds: _num(j['status_age_seconds'])?.toInt(),
+        onlineWindowSeconds:
+            _num(j['online_window_seconds'])?.toInt() ?? 300,
         fwVersions: Map<String, String>.from(
             (j['fw_versions'] as Map?)?.cast<String, String>() ?? const {}),
         tags: Map<String, dynamic>.from((j['tags'] as Map?) ?? const {}),

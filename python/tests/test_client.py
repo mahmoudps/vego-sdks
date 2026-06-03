@@ -70,6 +70,12 @@ async def test_devices_list_parses_response(base_url: str) -> None:
             "hardware_type": "tbit-h",
             "target_mode": "live",
             "last_seen_at": "2026-05-12T10:00:00Z",
+            "online": True,
+            "status": "online",
+            "status_reason": "fresh_transport_ingress",
+            "status_checked_at": "2026-06-03T10:00:00Z",
+            "status_age_seconds": 42,
+            "online_window_seconds": 300,
             "fw_versions": {"mcu": "1.2.3"},
             "tags": {},
         }
@@ -85,6 +91,9 @@ async def test_devices_list_parses_response(base_url: str) -> None:
     assert isinstance(out, list) and len(out) == 1
     assert out[0]["id"] == "0190e000-0000-7000-8000-000000000001"
     assert out[0]["vendor"] == "tbit"
+    assert out[0]["online"] is True
+    assert out[0]["status_reason"] == "fresh_transport_ingress"
+    assert out[0]["online_window_seconds"] == 300
     # Authorization header carried.
     req = route.calls[0].request
     assert req.headers["authorization"] == "Bearer jwt"

@@ -1,0 +1,16 @@
+npm/node_modules/
+npm/dist/
+
+php/vendor/
+php/composer.lock
+
+laravel/vendor/
+laravel/composer.lock
+
+flutter/.dart_tool/
+flutter/pubspec.lock
+
+python/.pytest_cache/
+python/.ruff_cache/
+python/.venv/
+python/uv.lock

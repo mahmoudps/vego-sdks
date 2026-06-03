@@ -102,6 +102,13 @@ class Device(TypedDict, total=False):
     hardware_type: str | None
     target_mode: TargetMode
     last_seen_at: ISODate | None
+    # Freshness status computed by the engine from last_seen_at.
+    online: bool
+    status: str
+    status_reason: str
+    status_checked_at: ISODate | None
+    status_age_seconds: int | None
+    online_window_seconds: int
     fw_versions: dict[str, str]
     tags: dict[str, Any]
     # Phase B snapshot fields — engine writes them on every persisted event so

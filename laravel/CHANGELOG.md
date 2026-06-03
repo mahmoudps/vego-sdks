@@ -4,6 +4,12 @@ All notable changes to the `vego/iot-laravel` package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.1.7 - 2026-06-03
+
+### Changed
+- Align lockstep SDK metadata with the engine device freshness response
+  added to `/api/v1/devices`.
+
 ## 0.1.6 - 2026-05-24
 
 ### Changed
