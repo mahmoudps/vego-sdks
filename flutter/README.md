@@ -41,7 +41,14 @@ final vego = VegoClient(baseUrl: 'https://app.iot.vego.sa');
 await vego.auth.login('admin@vego.sa', const String.fromEnvironment('VEGO_PASSWORD'));
 
 final devices = await vego.devices.list(vendor: 'tbit');
-await vego.commands.dispatch(devices.first.id, Commands.unlock());
+final matrixRaw = await vego.commands.matrix(deviceId: devices.first.id);
+final matrix = ((matrixRaw['data'] as List?) ?? const [])
+    .map((row) => CommandMatrixEntry.fromJson(Map<String, dynamic>.from(row as Map)))
+    .toList();
+if (!vego.commands.supportsCommand(matrix, 'unlock')) {
+  throw StateError('unlock is not supported by this product/adapter');
+}
+await vego.commands.dispatch(devices.first.id, Commands.unlock(), transport: 'mqtt');
 
 final twin = await vego.devices.twin(devices.first.id);
 debugPrint(twin['reported'].toString());
@@ -77,7 +84,7 @@ For long-lived mobile sessions, pair with `flutter_secure_storage` to persist th
 | -------- | ----------- | ------- |
 | `vego.auth` | Login flow and session inspection | `vego.auth.login(email, password)` |
 | `vego.devices` | Fleet inventory and per-device sessions | `vego.devices.list(vendor: 'tbit')` |
-| `vego.commands` | Dispatch canonical commands across vendors | `vego.commands.dispatch(id, Commands.unlock())` |
+| `vego.commands` | Read the strict command matrix and dispatch supported commands | `vego.commands.matrix(deviceId: id)` |
 | `vego.events` | Historical canonical-event query | `vego.events.query(kind: 'alarm')` |
 | `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog('tbit-tcp')` |
 | `vego.products` | Product catalogue + docs | `vego.products.get('m131-scooter')` |

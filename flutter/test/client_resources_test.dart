@@ -41,12 +41,6 @@ void main() {
       'adapter_name': 'omni.m131_scooter.mqtt',
       'device_kind': 'scooter',
       'target_mode': 'live',
-      'online': true,
-      'status': 'online',
-      'status_reason': 'fresh_transport_ingress',
-      'status_checked_at': '2026-06-03T10:00:00Z',
-      'status_age_seconds': 42,
-      'online_window_seconds': 300,
       'device_twin': twin,
     });
     final event = VegoEvent.fromJson({
@@ -58,9 +52,6 @@ void main() {
     });
 
     expect(device.deviceTwin['reported']['headlight']['value'], 'on');
-    expect(device.online, isTrue);
-    expect(device.statusReason, 'fresh_transport_ingress');
-    expect(device.onlineWindowSeconds, 300);
     expect(event.deviceTwin['reported']['headlight']['value'], 'on');
   });
 
@@ -70,6 +61,46 @@ void main() {
       'head_light': 'on',
       'rear_light': 'off',
     });
+  });
+
+  test('commands use prefer_transport and expose command matrix helpers', () async {
+    final httpClient = _RecordingClient([
+      _json({'status': 'queued', 'code': 202}),
+      _json({
+        'data': [
+          {
+            'name': 'unlock',
+            'capability': 'unlock',
+            'support': 'supported',
+            'transports': ['mqtt'],
+            'ack_policy': 'requires_ack',
+            'payload_constraints': {},
+            'dangerous': false,
+            'product_slug': 'tbit-v103-scooter',
+            'adapter_name': 'tbit.v103_scooter.mqtt',
+          }
+        ],
+        'meta': {'include_blocked': false, 'total': 1},
+      }),
+    ]);
+    final vego = VegoClient(
+      baseUrl: 'https://example.invalid',
+      apiKey: 'vego_iot_test',
+      httpClient: httpClient,
+    );
+
+    await vego.commands.dispatch('device-1', Commands.unlock(), transport: 'mqtt');
+    final body = jsonDecode((httpClient.requests[0] as http.Request).body) as Map;
+    expect(body['prefer_transport'], 'mqtt');
+    expect(body.containsKey('transport'), isFalse);
+
+    final matrixRaw = await vego.commands.matrix(adapterName: 'tbit.v103_scooter.mqtt');
+    final matrix = (matrixRaw['data'] as List)
+        .map((row) => CommandMatrixEntry.fromJson(Map<String, dynamic>.from(row as Map)))
+        .toList();
+    expect(httpClient.requests[1].url.queryParameters['adapter_name'], 'tbit.v103_scooter.mqtt');
+    expect(vego.commands.supportsCommand(matrix, 'unlock'), isTrue);
+    expect(vego.commands.supportsCommand(matrix, 'set_led'), isFalse);
   });
 
   test('command helpers preserve canonical hardware command names', () {

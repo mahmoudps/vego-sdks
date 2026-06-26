@@ -6,6 +6,7 @@
  */
 
 import type { VegoClient } from "../client.js";
+import type { CommandMatrixEntry } from "../types.js";
 
 export type ProductLifecycle = "proposed" | "active" | "deprecated" | "retired";
 export type DataClassification = "public" | "internal" | "confidential";
@@ -46,6 +47,7 @@ export interface Product {
   data_classification: DataClassification;
   retention_days: number | null;
   capabilities: string[];
+  command_matrix?: CommandMatrixEntry[];
   bindings: ProductBindingOut[];
   smart_rules: ProductSmartRuleOut[];
   docs: ProductDocOut[];

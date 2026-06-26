@@ -29,6 +29,19 @@ DeviceKind = Literal[
     "unknown",
 ]
 TargetMode = Literal["live", "simulated"]
+
+# Engine `DeviceOut.status` literal — the online-status projection the engine
+# computes on every response (engine `device_status.DeviceStatus`).
+DeviceStatusLiteral = Literal[
+    "online",
+    "offline",
+    "alarmed",
+    "charging",
+    "low_battery",
+    "never_seen",
+    "maintenance",
+    str,
+]
 TransportKind = Literal[
     "tcp",
     "tcp_binary",
@@ -102,9 +115,11 @@ class Device(TypedDict, total=False):
     hardware_type: str | None
     target_mode: TargetMode
     last_seen_at: ISODate | None
-    # Freshness status computed by the engine from last_seen_at.
+    # Online/status projection — computed by the engine on every response from
+    # the device-status service (engine `DeviceOut`/`device_status`). All
+    # optional so older backends stay compatible.
     online: bool
-    status: str
+    status: DeviceStatusLiteral
     status_reason: str
     status_checked_at: ISODate | None
     status_age_seconds: int | None
@@ -205,6 +220,7 @@ EventKind = Literal[
     "ble_mac_info",
     "ota_progress",
     "network_event",
+    "command.rejected",
     "unknown_topic",
 ]
 
@@ -247,6 +263,12 @@ class Event(TypedDict, total=False):
     source_event_kind: str
     source_event_id: str | None
     twin_version: int
+    adapter_name: str
+    product_slug: str | None
+    command_name: str
+    reason_code: str
+    supported_commands: list[str]
+    attempted_payload: dict[str, Any]
 
 
 CanonicalEvent = Event
@@ -302,6 +324,31 @@ class CommandAck(TypedDict, total=False):
     latency_ms: float | None
 
 
+CommandSupportState = Literal["supported", "partial", "blocked", "deferred"]
+CommandAckPolicy = Literal["adapter_default", "requires_ack", "fire_and_forget"]
+
+
+class CommandMatrixEntry(TypedDict, total=False):
+    name: str
+    capability: str
+    support: CommandSupportState
+    transports: list[TransportKind]
+    ack_policy: CommandAckPolicy
+    payload_constraints: dict[str, Any]
+    dangerous: bool
+    source_ref: str | None
+    notes: str | None
+    company: str
+    product_slug: str
+    device_kind: DeviceKind
+    adapter_name: str
+
+
+class CommandMatrixResponse(TypedDict, total=False):
+    data: list[CommandMatrixEntry]
+    meta: dict[str, Any]
+
+
 # --- vendors -------------------------------------------------------------
 
 
@@ -314,6 +361,7 @@ class VendorAdapter(TypedDict, total=False):
     capabilities: list[str]
     transports: list[TransportKind]
     device_kinds: list[DeviceKind]
+    command_matrix: list[CommandMatrixEntry]
 
 
 class VendorCatalogVoice(TypedDict):
@@ -593,6 +641,7 @@ class Product(TypedDict, total=False):
     data_classification: DataClassification
     retention_days: int | None
     capabilities: list[str]
+    command_matrix: list[CommandMatrixEntry]
     bindings: list[dict[str, Any]]
     smart_rules: list[dict[str, Any]]
     docs: list[dict[str, Any]]
@@ -637,11 +686,16 @@ __all__ = [
     "CanonicalEvent",
     "Command",
     "CommandAck",
+    "CommandAckPolicy",
+    "CommandMatrixEntry",
+    "CommandMatrixResponse",
+    "CommandSupportState",
     "DataClassification",
     "Device",
     "DeviceCreate",
     "DeviceKind",
     "DeviceSession",
+    "DeviceStatusLiteral",
     "DeviceSummary",
     "DeviceTwin",
     "DeviceTwinField",

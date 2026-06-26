@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING, Any, Literal
 
-from ..types import UUID, CommandAck
+from ..types import UUID, CommandAck, CommandMatrixEntry, CommandMatrixResponse
 
 if TYPE_CHECKING:
     from ..client import VegoClient
@@ -41,7 +41,7 @@ class CommandsResource:
         cmd.setdefault("idempotency_key", str(uuid.uuid4()))
         body: dict[str, Any] = {"device_id": device_id, "command": cmd}
         if transport is not None:
-            body["transport"] = transport
+            body["prefer_transport"] = transport
         return await self._client._request(
             "POST", "/api/v1/commands", json=body
         )
@@ -562,9 +562,10 @@ class CommandsResource:
         rear_light: LightState = "off",
         transport: Transport | None = None,
     ) -> CommandAck:
-        """M131/Omni light control.
+        """Omni M131 headlight on/off control only.
 
-        Use ``set_param`` only for TBIT parameter-bag writes.
+        Read :meth:`matrix` before exposing this helper. TBIT does not
+        support ``set_led``.
         """
         return await self.dispatch(
             device_id,
@@ -581,6 +582,38 @@ class CommandsResource:
         canonical command + category mapping. Used by dashboards to
         render dynamic command forms."""
         return await self._client._request("GET", "/api/v1/canonical/schemas")
+
+    async def matrix(
+        self,
+        *,
+        device_id: UUID | None = None,
+        adapter_name: str | None = None,
+        product_slug: str | None = None,
+        include_blocked: bool = False,
+    ) -> CommandMatrixResponse:
+        """GET ``/api/v1/command-matrix`` — product-scoped command support.
+
+        Canonical schemas are vocabulary only; this matrix is the SSoT for
+        whether a command should be shown or attempted.
+        """
+        params: dict[str, Any] = {
+            "device_id": device_id,
+            "adapter_name": adapter_name,
+            "product_slug": product_slug,
+            "include_blocked": include_blocked,
+        }
+        return await self._client._request(
+            "GET",
+            "/api/v1/command-matrix",
+            params=params,
+        )
+
+    @staticmethod
+    def supports_command(matrix: list[CommandMatrixEntry] | None, command_name: str) -> bool:
+        return any(
+            row.get("name") == command_name and row.get("support") in {"supported", "partial"}
+            for row in (matrix or [])
+        )
 
     async def get(self, command_id: UUID) -> dict[str, Any]:
         """GET ``/api/v1/commands/{id}`` — single dispatch record."""

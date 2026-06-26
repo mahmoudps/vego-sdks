@@ -32,7 +32,7 @@ final class CommandsResource
             'command' => $command,
         ];
         if ($transport !== null) {
-            $body['transport'] = $transport;
+            $body['prefer_transport'] = $transport;
         }
         /** @var array{status?:string, code?:int, detail?:string, correlation_id?:string, operation_id?:int|null, latency_ms?:float|null} $ack */
         $ack = $this->client->request('POST', '/api/v1/commands', ['body' => $body]);
@@ -83,7 +83,8 @@ final class CommandsResource
     }
 
     /**
-     * M131/Omni light control. TBIT parameter writes use setParam() instead.
+     * Omni M131 headlight on/off control only. Read matrix() before exposing
+     * this helper; TBIT does not support set_led.
      *
      * @param 'off'|'on'|'flash' $headLight
      * @param 'off'|'on'|'flash' $rearLight
@@ -96,6 +97,45 @@ final class CommandsResource
             'head_light' => $headLight,
             'rear_light' => $rearLight,
         ]);
+    }
+
+    /**
+     * Product-scoped command support matrix. Canonical schemas are vocabulary
+     * only; this endpoint is the SSoT for whether a command should be shown or
+     * attempted for a product/adapter/device.
+     *
+     * @return array{data:list<array<string,mixed>>, meta:array<string,mixed>}
+     */
+    public function matrix(
+        ?string $deviceId = null,
+        ?string $adapterName = null,
+        ?string $productSlug = null,
+        bool $includeBlocked = false,
+    ): array {
+        /** @var array{data:list<array<string,mixed>>, meta:array<string,mixed>} $matrix */
+        $matrix = $this->client->request('GET', '/api/v1/command-matrix', [
+            'query' => array_filter([
+                'device_id' => $deviceId,
+                'adapter_name' => $adapterName,
+                'product_slug' => $productSlug,
+                'include_blocked' => $includeBlocked,
+            ], static fn (mixed $value): bool => $value !== null),
+        ]);
+        return $matrix;
+    }
+
+    /** @param list<array<string,mixed>> $matrix */
+    public function supportsCommand(array $matrix, string $commandName): bool
+    {
+        foreach ($matrix as $row) {
+            if (
+                ($row['name'] ?? null) === $commandName
+                && in_array(($row['support'] ?? null), ['supported', 'partial'], true)
+            ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

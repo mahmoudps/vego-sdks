@@ -4,12 +4,22 @@ All notable changes to the `vego_iot` Flutter / Dart SDK are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the SDK adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.1.7 - 2026-06-03
+## 0.1.8 - 2026-06-26
 
 ### Added
-- Add engine-computed device freshness fields to `Device`: `online`,
-  `status`, `statusReason`, `statusCheckedAt`, `statusAgeSeconds`, and
-  `onlineWindowSeconds`.
+- `Device` model now exposes the engine's online/status projection:
+  `online`, `status`, `statusReason`, `statusCheckedAt`, `statusAgeSeconds`,
+  and `onlineWindowSeconds` (all optional, backwards-compatible).
+
+## 0.1.7 - 2026-06-25
+
+### Added
+- Adopt the strict command matrix for canonical command dispatch.
+- Expand command helper coverage for Omni and TBIT adapters.
+
+### Fixed
+- Send the canonical `prefer_transport` field on dispatch (was incorrectly
+  sent as `transport`).
 
 ## 0.1.6 - 2026-05-24
 

@@ -38,8 +38,12 @@ async def main() -> None:
         devices = await vego.devices.list(vendor="tbit")
         print(f"found {len(devices)} TBIT devices")
 
+        matrix = await vego.commands.matrix(device_id=devices[0]["id"])
+        if not vego.commands.supports_command(matrix["data"], "unlock"):
+            raise RuntimeError("unlock is not supported by this product/adapter")
+
         ack = await vego.commands.dispatch(
-            devices[0]["id"], {"name": "unlock", "user_id": 42}
+            devices[0]["id"], {"name": "unlock", "user_id": 42}, transport="mqtt"
         )
         print("unlock:", ack["status"])
 
@@ -75,7 +79,7 @@ resource modules attached to the client:
 | -------- | ----------- |
 | `client.auth`           | Login / logout / `me()` |
 | `client.devices`        | List / get / patch / delete / sessions |
-| `client.commands`       | Dispatch canonical commands + `schemas()` |
+| `client.commands`       | Strict command matrix, canonical schemas, and supported dispatch |
 | `client.events`         | Query historical events |
 | `client.vendors`        | Adapter catalogue + per-vendor vocabulary |
 | `client.health`         | `healthz`, `readyz` |
@@ -106,25 +110,40 @@ raw = await client.request("GET", "/api/v1/admin/audit",
 
 ## Dispatching commands
 
-All canonical commands are typed via `TypedDict`. The SDK auto-fills an
-`idempotency_key` so retries are safe out of the box.
+All canonical commands are typed via `TypedDict`, but canonical schemas are
+vocabulary only. Read `/api/v1/command-matrix` through `client.commands.matrix`
+before showing or sending a command. The SDK auto-fills an `idempotency_key`
+so retries are safe out of the box.
 
 ```python
-await client.commands.dispatch(id, {"name": "unlock", "user_id": 7})
-await client.commands.dispatch(id, {"name": "lock"})
-await client.commands.dispatch(id, {"name": "force_unlock", "reason": "operator"})
-await client.commands.dispatch(id, {"name": "locate"})
-await client.commands.dispatch(id, {"name": "voice_prompt", "voice_id": "welcome"})
-await client.commands.set_led(id, head_light="on")
-await client.commands.unlock_external(id, target="battery")
-await client.commands.lock_external(id, target="helmet")
+matrix = await client.commands.matrix(device_id=id)
+supported = matrix["data"]
+
+if client.commands.supports_command(supported, "unlock"):
+    await client.commands.dispatch(id, {"name": "unlock", "user_id": 7})
+
+if client.commands.supports_command(supported, "voice_prompt"):
+    await client.commands.dispatch(id, {"name": "voice_prompt", "voice_id": "welcome"})
+
+if client.commands.supports_command(supported, "unlock_external"):
+    await client.commands.dispatch(id, {"name": "unlock_external", "target": "battery"})
+
+# Omni M131 only: head_light on/off with rear_light off.
+omni_matrix = await client.commands.matrix(adapter_name="omni.m131_scooter.mqtt")
+if client.commands.supports_command(omni_matrix["data"], "set_led"):
+    await client.commands.set_led(omni_id, head_light="on", rear_light="off")
 
 # TBIT-only parameter-bag write.
-await client.commands.dispatch(id, {"name": "set_param", "values": {"PULSE": "120"}})
+if client.commands.supports_command(supported, "set_param"):
+    await client.commands.dispatch(id, {"name": "set_param", "values": {"PULSE": "120"}})
 
 # Force a transport — useful during a brief MQTT outage.
 await client.commands.dispatch(id, {"name": "lock"}, transport="tcp")
 ```
+
+TBIT product matrices intentionally do not expose `set_led` or headlight
+commands. Unsupported or deferred commands fail closed with structured API
+errors such as `command_not_supported_for_product`.
 
 The command resource also exposes typed helper methods for every
 hardware-supported canonical command in

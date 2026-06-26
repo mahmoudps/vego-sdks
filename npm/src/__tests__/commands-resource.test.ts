@@ -87,6 +87,52 @@ describe("CommandsResource", () => {
     expect(body.command.idempotency_key).toEqual(expect.any(String));
   });
 
+  it("uses prefer_transport and exposes command matrix helpers", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/v1/command-matrix")) {
+        return new Response(JSON.stringify({
+          data: [
+            {
+              name: "unlock",
+              capability: "unlock",
+              support: "supported",
+              transports: ["mqtt"],
+              ack_policy: "requires_ack",
+              payload_constraints: {},
+              dangerous: false,
+              product_slug: "tbit-v103-scooter",
+              adapter_name: "tbit.v103_scooter.mqtt",
+            },
+          ],
+          meta: { include_blocked: false, total: 1 },
+        }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ status: "queued", code: 202 }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    const client = new VegoClient({
+      baseUrl: "https://example.invalid",
+      apiKey: "vego_iot_test",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+
+    await client.commands.dispatch("device-1", { name: "unlock" }, { transport: "mqtt" });
+    const [, init] = fetchMock.mock.calls[0] as unknown as [RequestInfo | URL, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body.prefer_transport).toBe("mqtt");
+    expect(body.transport).toBeUndefined();
+
+    const matrix = await client.commands.matrix({ adapter_name: "tbit.v103_scooter.mqtt" });
+    expect(client.commands.supportsCommand(matrix.data, "unlock")).toBe(true);
+    expect(client.commands.supportsCommand(matrix.data, "set_led")).toBe(false);
+  });
+
   it("covers every hardware-supported command from the SDK matrix", () => {
     const matrix = JSON.parse(
       readFileSync(new URL("../../../contract-tests/command-matrix.json", import.meta.url), "utf8"),

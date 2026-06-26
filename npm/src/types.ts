@@ -116,6 +116,18 @@ export interface DeviceTwin {
   last_desired_at?: ISODate | null;
 }
 
+/** Engine `DeviceOut.status` literal — the online-status projection the
+ *  engine computes on every response (engine `device_status.DeviceStatus`). */
+export type DeviceStatusLiteral =
+  | "online"
+  | "offline"
+  | "alarmed"
+  | "charging"
+  | "low_battery"
+  | "never_seen"
+  | "maintenance"
+  | (string & {});
+
 export interface Device {
   id: UUID;
   imei: string;
@@ -126,15 +138,12 @@ export interface Device {
   hardware_type: string | null;
   target_mode: TargetMode;
   last_seen_at: ISODate | null;
-  /** Freshness status computed by the engine from last_seen_at. */
+  // Online/status projection — computed by the engine on every response from
+  // the device-status service (engine `DeviceOut`/`device_status`). All
+  // optional so older backends stay compatible.
   online?: boolean;
-  status?: "online" | "offline" | string;
-  status_reason?:
-    | "never_seen"
-    | "clock_skew_last_seen_in_future"
-    | "fresh_transport_ingress"
-    | `last_seen_older_than_${number}s`
-    | string;
+  status?: DeviceStatusLiteral;
+  status_reason?: string;
   status_checked_at?: ISODate | null;
   status_age_seconds?: number | null;
   online_window_seconds?: number;
@@ -224,6 +233,7 @@ export type EventKind =
   | "ble_mac_info"
   | "ota_progress"
   | "network_event"
+  | "command.rejected"
   | "unknown_topic";
 
 /** Discriminated event envelope — every event has a ``kind`` field plus
@@ -273,6 +283,21 @@ export interface CommandAckEvent extends EventBase {
   operation_id?: number | null;
 }
 
+export interface CommandRejectedEvent extends EventBase {
+  kind: "command.rejected";
+  adapter_name: string;
+  product_slug?: string | null;
+  command_name: string;
+  reason_code:
+    | "command_not_supported_for_product"
+    | "command_variant_unsupported"
+    | "transport_not_allowed_for_command"
+    | string;
+  detail: string;
+  supported_commands: string[];
+  attempted_payload?: Record<string, unknown>;
+}
+
 export interface LockEvent extends EventBase {
   kind: "lock_event";
   operate: "lock" | "unlock";
@@ -313,6 +338,7 @@ export type CanonicalEvent =
   | HeartbeatEvent
   | AlarmEvent
   | CommandAckEvent
+  | CommandRejectedEvent
   | LockEvent
   | BmsInfoEvent
   | DeviceTwinReportedEvent
@@ -540,6 +566,36 @@ export interface CommandAck {
   latency_ms?: number | null;
 }
 
+export type CommandSupportState = "supported" | "partial" | "blocked" | "deferred";
+export type CommandAckPolicy = "adapter_default" | "requires_ack" | "fire_and_forget";
+
+export interface CommandMatrixEntry {
+  name: string;
+  capability: string;
+  support: CommandSupportState;
+  transports: TransportKind[];
+  ack_policy: CommandAckPolicy;
+  payload_constraints: Record<string, unknown>;
+  dangerous: boolean;
+  source_ref?: string | null;
+  notes?: string | null;
+  company?: string | null;
+  product_slug: string;
+  device_kind?: DeviceKind | string | null;
+  adapter_name?: string;
+}
+
+export interface CommandMatrixResponse {
+  data: CommandMatrixEntry[];
+  meta: {
+    device_id?: UUID | null;
+    adapter_name?: string | null;
+    product_slug?: string | null;
+    include_blocked: boolean;
+    total: number;
+  };
+}
+
 // ---- vendors -------------------------------------------------------------
 
 export interface VendorAdapter {
@@ -551,6 +607,7 @@ export interface VendorAdapter {
   capabilities: string[];
   transports: TransportKind[];
   device_kinds: DeviceKind[];
+  command_matrix?: CommandMatrixEntry[];
 }
 
 export interface VendorCatalogVoice { id: number; name: string; label: string }

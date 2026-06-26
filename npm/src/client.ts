@@ -14,6 +14,8 @@ import type {
   CanonicalCommand,
   CanonicalEvent,
   CommandAck,
+  CommandMatrixEntry,
+  CommandMatrixResponse,
   Device,
   DeviceCreate,
   DeviceTwin,
@@ -190,9 +192,7 @@ export class VegoClient {
     const ct = res.headers.get("content-type") ?? "";
     const data: unknown = ct.includes("json") ? await res.json() : await res.text();
     if (!res.ok) {
-      const detail = isObject(data) && typeof data.detail === "string"
-        ? data.detail
-        : res.statusText;
+      const detail = errorDetail(data, res.statusText);
       throw new VegoError(res.status, detail, data);
     }
     return data as T;
@@ -297,7 +297,7 @@ class CommandsResource {
         idempotency_key: (command as { idempotency_key?: string }).idempotency_key ?? crypto.randomUUID(),
         ...command,
       },
-      transport: opts.transport,
+      prefer_transport: opts.transport,
     };
     return this.c.request("POST", "/api/v1/commands", { body });
   }
@@ -532,7 +532,8 @@ class CommandsResource {
     return this.run(device_id, { name: "battery_swap", operation }, opts);
   }
 
-  /** M131/Omni light control. Use `set_param` only for TBIT parameter bags. */
+  /** Omni M131 headlight on/off control only. Do not expose this for TBIT;
+   * read `commands.matrix(...)` and call `supportsCommand(...)` first. */
   setLed(
     device_id: UUID,
     headLight: LightState = "on",
@@ -673,6 +674,27 @@ class CommandsResource {
    * render dynamic forms. */
   schemas(): Promise<{ categories: Record<string, string[]>; commands: Record<string, { model: string; schema: unknown }> }> {
     return this.c.request("GET", "/api/v1/canonical/schemas");
+  }
+
+  /** GET /api/v1/command-matrix — product-scoped command support.
+   *
+   * This is the SDK-facing SSoT for whether a command should be shown or
+   * attempted. Canonical schemas are vocabulary only; this matrix proves
+   * product support and variant constraints.
+   */
+  matrix(params: {
+    device_id?: UUID;
+    adapter_name?: string;
+    product_slug?: string;
+    include_blocked?: boolean;
+  } = {}): Promise<CommandMatrixResponse> {
+    return this.c.request("GET", "/api/v1/command-matrix", {
+      query: params as Record<string, unknown>,
+    });
+  }
+
+  supportsCommand(matrix: readonly CommandMatrixEntry[] | undefined, commandName: string): boolean {
+    return supportsCommand(matrix, commandName);
   }
 }
 
@@ -873,4 +895,30 @@ class AdminResource {
 
 function isObject(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === "object" && !Array.isArray(x);
+}
+
+function errorDetail(body: unknown, fallback: string): string {
+  if (!isObject(body)) return fallback;
+  const detail = body.detail;
+  if (typeof detail === "string") return detail;
+  if (isObject(detail)) {
+    const message = detail.message;
+    const error = detail.error;
+    if (typeof message === "string") return message;
+    if (typeof error === "string") return error;
+  }
+  const message = body.message;
+  const error = body.error;
+  if (typeof message === "string") return message;
+  if (typeof error === "string") return error;
+  return fallback;
+}
+
+export function supportsCommand(
+  matrix: readonly CommandMatrixEntry[] | undefined,
+  commandName: string,
+): boolean {
+  return (matrix ?? []).some(
+    (row) => row.name === commandName && (row.support === "supported" || row.support === "partial"),
+  );
 }

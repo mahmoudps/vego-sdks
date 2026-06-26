@@ -18,12 +18,15 @@ class Device {
   final String? hardwareType;
   final String targetMode;
   final DateTime? lastSeenAt;
-  final bool online;
-  final String status;
-  final String statusReason;
+  // Online/status projection — computed by the engine on every response
+  // (engine `DeviceOut`/`device_status`). Optional so older backends stay
+  // compatible.
+  final bool? online;
+  final String? status;
+  final String? statusReason;
   final DateTime? statusCheckedAt;
   final int? statusAgeSeconds;
-  final int onlineWindowSeconds;
+  final int? onlineWindowSeconds;
   final Map<String, String> fwVersions;
   final Map<String, dynamic> tags;
   final Map<String, dynamic> deviceTwin;
@@ -45,12 +48,12 @@ class Device {
     this.label,
     this.hardwareType,
     this.lastSeenAt,
-    this.online = false,
-    this.status = 'offline',
-    this.statusReason = 'never_seen',
+    this.online,
+    this.status,
+    this.statusReason,
     this.statusCheckedAt,
     this.statusAgeSeconds,
-    this.onlineWindowSeconds = 300,
+    this.onlineWindowSeconds,
     this.fwVersions = const {},
     this.tags = const {},
     this.deviceTwin = const {},
@@ -73,13 +76,12 @@ class Device {
         hardwareType: j['hardware_type'] as String?,
         targetMode: j['target_mode'] as String? ?? 'live',
         lastSeenAt: _date(j['last_seen_at']),
-        online: j['online'] as bool? ?? false,
-        status: j['status'] as String? ?? 'offline',
-        statusReason: j['status_reason'] as String? ?? 'never_seen',
+        online: j['online'] as bool?,
+        status: j['status'] as String?,
+        statusReason: j['status_reason'] as String?,
         statusCheckedAt: _date(j['status_checked_at']),
         statusAgeSeconds: _num(j['status_age_seconds'])?.toInt(),
-        onlineWindowSeconds:
-            _num(j['online_window_seconds'])?.toInt() ?? 300,
+        onlineWindowSeconds: _num(j['online_window_seconds'])?.toInt(),
         fwVersions: Map<String, String>.from(
             (j['fw_versions'] as Map?)?.cast<String, String>() ?? const {}),
         tags: Map<String, dynamic>.from((j['tags'] as Map?) ?? const {}),
@@ -154,7 +156,7 @@ class VegoEvent {
 ///
 ///   Commands.unlock(userId: 42)
 ///   Commands.voicePrompt('welcome')
-///   Commands.setLed(headLight: 'on')
+///   Commands.setLed(headLight: 'on') // Omni M131 only; check matrix first.
 class Commands {
   Commands._();
 
@@ -363,6 +365,12 @@ class Commands {
         'operation': operation,
         if (cardId != null) 'card_id': cardId,
       };
+
+  static bool supportsCommand(
+          List<CommandMatrixEntry>? matrix, String commandName) =>
+      (matrix ?? const []).any((row) =>
+          row.name == commandName &&
+          (row.support == 'supported' || row.support == 'partial'));
 }
 
 @immutable
@@ -405,6 +413,7 @@ class VendorAdapter {
   final List<String> capabilities;
   final List<String> transports;
   final List<String> deviceKinds;
+  final List<CommandMatrixEntry> commandMatrix;
 
   const VendorAdapter({
     required this.name,
@@ -415,6 +424,7 @@ class VendorAdapter {
     required this.capabilities,
     required this.transports,
     required this.deviceKinds,
+    this.commandMatrix = const [],
   });
 
   factory VendorAdapter.fromJson(Map<String, dynamic> j) => VendorAdapter(
@@ -428,6 +438,61 @@ class VendorAdapter {
         transports: List<String>.from((j['transports'] as List?) ?? const []),
         deviceKinds:
             List<String>.from((j['device_kinds'] as List?) ?? const []),
+        commandMatrix: ((j['command_matrix'] as List?) ?? const [])
+            .map((row) =>
+                CommandMatrixEntry.fromJson(Map<String, dynamic>.from(row as Map)))
+            .toList(),
+      );
+}
+
+@immutable
+class CommandMatrixEntry {
+  final String name;
+  final String capability;
+  final String support;
+  final List<String> transports;
+  final String ackPolicy;
+  final Map<String, dynamic> payloadConstraints;
+  final bool dangerous;
+  final String? sourceRef;
+  final String? notes;
+  final String? company;
+  final String productSlug;
+  final String? deviceKind;
+  final String? adapterName;
+
+  const CommandMatrixEntry({
+    required this.name,
+    required this.capability,
+    required this.support,
+    required this.transports,
+    required this.ackPolicy,
+    required this.payloadConstraints,
+    required this.dangerous,
+    required this.productSlug,
+    this.company,
+    this.deviceKind,
+    this.sourceRef,
+    this.notes,
+    this.adapterName,
+  });
+
+  factory CommandMatrixEntry.fromJson(Map<String, dynamic> j) => CommandMatrixEntry(
+        name: j['name'] as String? ?? '',
+        capability: j['capability'] as String? ?? '',
+        support: j['support'] as String? ?? 'deferred',
+        transports: List<String>.from((j['transports'] as List?) ?? const []),
+        ackPolicy: j['ack_policy'] as String? ?? 'adapter_default',
+        payloadConstraints: Map<String, dynamic>.from(
+          (j['payload_constraints'] as Map?) ?? const {},
+        ),
+        dangerous: j['dangerous'] as bool? ?? false,
+        sourceRef: j['source_ref'] as String?,
+        notes: j['notes'] as String?,
+        company: j['company'] as String?,
+        productSlug: j['product_slug'] as String? ?? '',
+        deviceKind: j['device_kind'] as String?,
+        adapterName: j['adapter_name'] as String?,
       );
 }
 

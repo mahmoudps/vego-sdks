@@ -244,11 +244,7 @@ class VegoClient:
             body = response.text
 
         if not response.is_success:
-            detail = (
-                body.get("detail")
-                if isinstance(body, dict) and isinstance(body.get("detail"), str)
-                else response.reason_phrase or "request failed"
-            )
+            detail = _error_detail(body, response.reason_phrase or "request failed")
             raise from_response(response.status_code, detail, body)
 
         return body
@@ -260,11 +256,7 @@ class VegoClient:
             body = response.json()
         except ValueError:
             body = response.text
-        detail = (
-            body.get("detail")
-            if isinstance(body, dict) and isinstance(body.get("detail"), str)
-            else response.reason_phrase or "request failed"
-        )
+        detail = _error_detail(body, response.reason_phrase or "request failed")
         raise from_response(response.status_code, detail, body)
 
     async def request(
@@ -352,3 +344,21 @@ class VegoClient:
 
 
 __all__ = ["ResponseHook", "VegoClient"]
+
+
+def _error_detail(body: Any, fallback: str) -> str:
+    if not isinstance(body, dict):
+        return fallback
+    detail = body.get("detail")
+    if isinstance(detail, str):
+        return detail
+    if isinstance(detail, dict):
+        for key in ("message", "error"):
+            value = detail.get(key)
+            if isinstance(value, str):
+                return value
+    for key in ("message", "error"):
+        value = body.get(key)
+        if isinstance(value, str):
+            return value
+    return fallback

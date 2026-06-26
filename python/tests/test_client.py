@@ -70,12 +70,6 @@ async def test_devices_list_parses_response(base_url: str) -> None:
             "hardware_type": "tbit-h",
             "target_mode": "live",
             "last_seen_at": "2026-05-12T10:00:00Z",
-            "online": True,
-            "status": "online",
-            "status_reason": "fresh_transport_ingress",
-            "status_checked_at": "2026-06-03T10:00:00Z",
-            "status_age_seconds": 42,
-            "online_window_seconds": 300,
             "fw_versions": {"mcu": "1.2.3"},
             "tags": {},
         }
@@ -91,9 +85,6 @@ async def test_devices_list_parses_response(base_url: str) -> None:
     assert isinstance(out, list) and len(out) == 1
     assert out[0]["id"] == "0190e000-0000-7000-8000-000000000001"
     assert out[0]["vendor"] == "tbit"
-    assert out[0]["online"] is True
-    assert out[0]["status_reason"] == "fresh_transport_ingress"
-    assert out[0]["online_window_seconds"] == 300
     # Authorization header carried.
     req = route.calls[0].request
     assert req.headers["authorization"] == "Bearer jwt"
@@ -342,6 +333,46 @@ async def test_commands_dispatch_respects_caller_idempotency(base_url: str) -> N
     import json as _j
     body = _j.loads(route.calls[0].request.content)
     assert body["command"]["idempotency_key"] == "fixed-key-123"
+
+
+@respx.mock
+async def test_commands_use_prefer_transport_and_matrix_helper(base_url: str) -> None:
+    dispatch_route = respx.post(f"{base_url}/api/v1/commands").mock(
+        return_value=httpx.Response(200, json={"status": "queued", "code": 202})
+    )
+    matrix_route = respx.get(f"{base_url}/api/v1/command-matrix").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "name": "unlock",
+                        "capability": "unlock",
+                        "support": "supported",
+                        "transports": ["mqtt"],
+                        "ack_policy": "requires_ack",
+                        "payload_constraints": {},
+                        "dangerous": False,
+                        "product_slug": "tbit-v103-scooter",
+                        "adapter_name": "tbit.v103_scooter.mqtt",
+                    }
+                ],
+                "meta": {"include_blocked": False, "total": 1},
+            },
+        )
+    )
+
+    async with VegoClient(base_url=base_url, token="jwt") as client:
+        await client.commands.dispatch("device-1", {"name": "unlock"}, transport="mqtt")
+        matrix = await client.commands.matrix(adapter_name="tbit.v103_scooter.mqtt")
+
+    import json as _j
+    body = _j.loads(dispatch_route.calls[0].request.content)
+    assert body["prefer_transport"] == "mqtt"
+    assert "transport" not in body
+    assert matrix_route.calls[0].request.url.params["adapter_name"] == "tbit.v103_scooter.mqtt"
+    assert client.commands.supports_command(matrix["data"], "unlock") is True
+    assert client.commands.supports_command(matrix["data"], "set_led") is False
 
 
 @respx.mock

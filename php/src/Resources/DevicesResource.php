@@ -12,10 +12,8 @@ final class DevicesResource
 
     /**
      * @param array<string,mixed> $query {q?, status?, vendor?, device_kind?, imei?, target_mode?, lifecycle?, tag?, sort?, cursor?, offset?, limit?}
-     * @return list<array<string,mixed>> Each row includes engine-computed
-     * freshness fields (`online`, `status`, `status_reason`,
-     * `status_age_seconds`, `online_window_seconds`) plus `device_twin`, the
-     * durable source-of-truth projection for current device state.
+     * @return list<array<string,mixed>> Each row includes `device_twin`, the durable
+     * source-of-truth projection for current device state.
      */
     public function list(array $query = []): array
     {

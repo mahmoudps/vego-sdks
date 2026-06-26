@@ -50,7 +50,11 @@ $vego = new VegoClient(['base_url' => 'https://app.iot.vego.sa']);
 $vego->auth()->login('admin@vego.sa', getenv('VEGO_PASSWORD'));
 
 $devices = $vego->devices()->list(['vendor' => 'tbit']);
-$vego->commands()->dispatch($devices[0]['id'], ['name' => 'unlock']);
+$matrix = $vego->commands()->matrix(deviceId: $devices[0]['id']);
+if (!$vego->commands()->supportsCommand($matrix['data'], 'unlock')) {
+    throw new RuntimeException('unlock is not supported by this product/adapter');
+}
+$vego->commands()->dispatch($devices[0]['id'], ['name' => 'unlock'], 'mqtt');
 
 $alarms = $vego->events()->query([
     'kind' => 'alarm',
@@ -82,7 +86,7 @@ Call `$vego->auth()->logout()` to clear the in-memory token.
 | -------- | ----------- | ------- |
 | `auth()` | Login flow and session inspection | `$vego->auth()->login($email, $pw)` |
 | `devices()` | Fleet inventory and per-device sessions | `$vego->devices()->list(['vendor' => 'tbit'])` |
-| `commands()` | Dispatch canonical commands across vendors | `$vego->commands()->unlock($id)` |
+| `commands()` | Read the strict command matrix and dispatch supported commands | `$vego->commands()->matrix(deviceId: $id)` |
 | `events()` | Historical canonical-event query | `$vego->events()->query(['kind' => 'alarm'])` |
 | `vendors()` | Vendor adapters and per-adapter catalog | `$vego->vendors()->catalog('tbit-tcp')` |
 | `products()` | Product catalogue + docs | `$vego->products()->get('m131-scooter')` |

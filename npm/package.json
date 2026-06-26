@@ -1,6 +1,6 @@
 {
   "name": "@vego/iot-sdk",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Official TypeScript SDK for the Vego IoT Engine — REST + WebSocket client with typed canonical models. Universal for Omni + TBIT and any future vendor.",
   "type": "module",
   "main": "./dist/index.cjs",

@@ -150,9 +150,7 @@ class VegoClient {
         isJson && res.body.isNotEmpty ? jsonDecode(res.body) : res.body;
 
     if (res.statusCode < 200 || res.statusCode >= 300) {
-      final detail = parsed is Map && parsed['detail'] is String
-          ? parsed['detail'] as String
-          : res.reasonPhrase ?? 'http error';
+      final detail = _errorDetail(parsed, res.reasonPhrase ?? 'http error');
       throw VegoException(res.statusCode, detail, parsed);
     }
     return parsed;
@@ -311,7 +309,7 @@ class CommandsResource {
     final body = {
       'device_id': deviceId,
       'command': command,
-      if (transport != null) 'transport': transport,
+      if (transport != null) 'prefer_transport': transport,
     };
     final raw = await _c.request('POST', '/api/v1/commands', body: body);
     return CommandAck.fromJson(Map<String, dynamic>.from(raw as Map));
@@ -321,6 +319,27 @@ class CommandsResource {
     final raw = await _c.request('GET', '/api/v1/canonical/schemas');
     return Map<String, dynamic>.from(raw as Map);
   }
+
+  /// Product-scoped command support matrix. Canonical schemas are vocabulary
+  /// only; this endpoint is the SSoT for whether a command should be shown or
+  /// attempted for a product/adapter/device.
+  Future<Map<String, dynamic>> matrix({
+    String? deviceId,
+    String? adapterName,
+    String? productSlug,
+    bool includeBlocked = false,
+  }) async {
+    final raw = await _c.request('GET', '/api/v1/command-matrix', query: {
+      if (deviceId != null) 'device_id': deviceId,
+      if (adapterName != null) 'adapter_name': adapterName,
+      if (productSlug != null) 'product_slug': productSlug,
+      'include_blocked': includeBlocked,
+    });
+    return Map<String, dynamic>.from(raw as Map);
+  }
+
+  bool supportsCommand(List<CommandMatrixEntry>? matrix, String commandName) =>
+      Commands.supportsCommand(matrix, commandName);
 }
 
 class EventsResource {
@@ -429,9 +448,7 @@ class OtaResource {
     final parsed =
         isJson && res.body.isNotEmpty ? jsonDecode(res.body) : res.body;
     if (res.statusCode < 200 || res.statusCode >= 300) {
-      final detail = parsed is Map && parsed['detail'] is String
-          ? parsed['detail'] as String
-          : res.reasonPhrase ?? 'upload failed';
+      final detail = _errorDetail(parsed, res.reasonPhrase ?? 'upload failed');
       throw VegoException(res.statusCode, detail, parsed);
     }
     return Map<String, dynamic>.from(parsed as Map);
@@ -639,4 +656,21 @@ class ServicesSubResource {
   Future<Map<String, dynamic>> webhooksFlush() async =>
       Map<String, dynamic>.from(await _c.request(
           'POST', '/api/v1/admin/services/webhooks/flush') as Map);
+}
+
+String _errorDetail(Object? body, String fallback) {
+  if (body is! Map) return fallback;
+  final detail = body['detail'];
+  if (detail is String) return detail;
+  if (detail is Map) {
+    final message = detail['message'];
+    final error = detail['error'];
+    if (message is String) return message;
+    if (error is String) return error;
+  }
+  final message = body['message'];
+  final error = body['error'];
+  if (message is String) return message;
+  if (error is String) return error;
+  return fallback;
 }

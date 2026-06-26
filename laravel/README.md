@@ -113,7 +113,7 @@ The facade re-exports every PHP SDK resource — see [`vego/iot-sdk`](../php) fo
 | -------- | ----------- | ------- |
 | `Vego::auth()` | Login flow and session inspection | `Vego::auth()->login($email, $pw)` |
 | `Vego::devices()` | Fleet inventory and per-device sessions | `Vego::devices()->list(['vendor' => 'tbit'])` |
-| `Vego::commands()` | Dispatch canonical commands across vendors | `Vego::commands()->unlock($id)` |
+| `Vego::commands()` | Read the strict command matrix and dispatch supported commands | `Vego::commands()->matrix(deviceId: $id)` |
 | `Vego::events()` | Historical canonical-event query | `Vego::events()->query(['kind' => 'alarm'])` |
 | `Vego::vendors()` | Vendor adapters and per-adapter catalog | `Vego::vendors()->catalog('tbit-tcp')` |
 | `Vego::products()` | Product catalogue + docs | `Vego::products()->get('m131-scooter')` |
@@ -140,14 +140,18 @@ run a command on every adapter or transport.
 ## Artisan commands
 
 ```bash
-# Dispatch a canonical command by device UUID or IMEI
+# Dispatch a canonical command by device UUID or IMEI.
+# The command checks the engine command matrix before dispatching.
 php artisan vego:dispatch 8a3f1c20-… unlock --param=user_id=42
 php artisan vego:dispatch 862499071460100 voice_prompt --param=voice_id=welcome
-php artisan vego:dispatch 8a3f-… set_led --param=head_light=on --param=rear_light=off
+php artisan vego:dispatch OMNI_M131_UUID set_led --param=head_light=on --param=rear_light=off
 php artisan vego:dispatch 8a3f-… lock --transport=tcp
 
 # TBIT-only parameter-bag write.
 php artisan vego:dispatch 8a3f-… set_param --param=values=PULSE=120,MAXECUSPEED=25
+
+# Only for break-glass replay when a server-side check already proved support.
+php artisan vego:dispatch 8a3f-… lock --skip-matrix-check
 
 # Stream events into Laravel — fires `vego.iot.<kind>` events
 php artisan vego:listen

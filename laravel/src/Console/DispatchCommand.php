@@ -24,7 +24,8 @@ final class DispatchCommand extends Command
         {device : Device UUID or IMEI}
         {name : Canonical command name (e.g. unlock, lock, locate, voice_prompt, ...)}
         {--param=* : Repeatable key=value parameters for the command}
-        {--transport= : Force a transport (tcp, tcp_binary, mqtt, ble)}';
+        {--transport= : Force a transport (tcp, tcp_binary, mqtt, ble)}
+        {--skip-matrix-check : Rely only on API enforcement instead of SDK preflight}';
 
     protected $description = 'Dispatch a canonical command to a Vego IoT device.';
 
@@ -67,6 +68,21 @@ final class DispatchCommand extends Command
         }
 
         try {
+            if (!$this->option('skip-matrix-check')) {
+                $matrix = $vego->commands()->matrix(deviceId: $device);
+                if (!$vego->commands()->supportsCommand($matrix['data'] ?? [], $name)) {
+                    $supported = array_map(
+                        static fn (mixed $row): string => is_array($row) ? (string) ($row['name'] ?? '') : '',
+                        $matrix['data'] ?? [],
+                    );
+                    $supported = array_values(array_filter($supported));
+                    $this->error("Command {$name} is not supported by this device/product matrix.");
+                    if (!empty($supported)) {
+                        $this->line('Supported commands: ' . implode(', ', $supported));
+                    }
+                    return self::FAILURE;
+                }
+            }
             $ack = $vego->commands()->dispatch($device, $command, $this->option('transport') ?: null);
         } catch (VegoException $e) {
             $this->error("API error {$e->status}: {$e->detail}");

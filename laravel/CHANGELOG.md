@@ -4,11 +4,23 @@ All notable changes to the `vego/iot-laravel` package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.1.7 - 2026-06-03
+## 0.1.8 - 2026-06-26
 
-### Changed
-- Align lockstep SDK metadata with the engine device freshness response
-  added to `/api/v1/devices`.
+### Added
+- Pass-through Device array now carries the engine's online/status projection
+  (`online`, `status`, `status_reason`, `status_checked_at`,
+  `status_age_seconds`, `online_window_seconds`). No typed-model change — PHP
+  models Device as `array<string,mixed>`.
+
+## 0.1.7 - 2026-06-25
+
+### Added
+- Adopt the strict command matrix for canonical command dispatch.
+- Expand command helper coverage for Omni and TBIT adapters.
+
+### Fixed
+- Send the canonical `prefer_transport` field on dispatch (was incorrectly
+  sent as `transport`).
 
 ## 0.1.6 - 2026-05-24
 

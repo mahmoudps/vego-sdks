@@ -228,6 +228,49 @@ final class VegoClientResourcesTest extends TestCase
         $this->assertArrayHasKey('idempotency_key', $body['command']);
     }
 
+    public function testCommandsUsePreferTransportAndExposeMatrixHelper(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, ['Content-Type' => 'application/json'], '{"status":"queued","code":202}'),
+            new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                'data' => [[
+                    'name' => 'unlock',
+                    'capability' => 'unlock',
+                    'support' => 'supported',
+                    'transports' => ['mqtt'],
+                    'ack_policy' => 'requires_ack',
+                    'payload_constraints' => [],
+                    'dangerous' => false,
+                    'product_slug' => 'tbit-v103-scooter',
+                    'adapter_name' => 'tbit.v103_scooter.mqtt',
+                ]],
+                'meta' => ['include_blocked' => false, 'total' => 1],
+            ], JSON_THROW_ON_ERROR)),
+        ]);
+        $history = [];
+        $stack = HandlerStack::create($mock);
+        $stack->push(Middleware::history($history));
+        $client = new VegoClient([
+            'base_url' => 'https://example.invalid',
+            'api_key' => 'vego_iot_test',
+            'http' => new GuzzleClient([
+                'base_uri' => 'https://example.invalid',
+                'handler' => $stack,
+                'http_errors' => false,
+            ]),
+        ]);
+
+        $client->commands()->dispatch('device-1', ['name' => 'unlock'], 'mqtt');
+        $body = json_decode((string) $history[0]['request']->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('mqtt', $body['prefer_transport']);
+        $this->assertArrayNotHasKey('transport', $body);
+
+        $matrix = $client->commands()->matrix(adapterName: 'tbit.v103_scooter.mqtt');
+        $this->assertStringContainsString('adapter_name=tbit.v103_scooter.mqtt', $history[1]['request']->getUri()->getQuery());
+        $this->assertTrue($client->commands()->supportsCommand($matrix['data'], 'unlock'));
+        $this->assertFalse($client->commands()->supportsCommand($matrix['data'], 'set_led'));
+    }
+
     public function testCommandHelpersDispatchCanonicalNamesUnchanged(): void
     {
         /** @var list<array{0:callable(CommandsResource):array<string,mixed>,1:array<string,mixed>}> $cases */

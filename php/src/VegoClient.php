@@ -121,12 +121,33 @@ final class VegoClient
         $isJson = str_contains((string) $res->getHeaderLine('content-type'), 'json');
         $data = $isJson ? json_decode($raw, true, flags: JSON_THROW_ON_ERROR) : $raw;
         if ($status < 200 || $status >= 300) {
-            $detail = is_array($data) && isset($data['detail']) && is_string($data['detail'])
-                ? $data['detail']
-                : $res->getReasonPhrase();
+            $detail = $this->errorDetail($data, $res->getReasonPhrase());
             throw new VegoException($status, $detail, $data);
         }
         return $data;
+    }
+
+    private function errorDetail(mixed $data, string $fallback): string
+    {
+        if (!is_array($data)) {
+            return $fallback;
+        }
+        if (isset($data['detail']) && is_string($data['detail'])) {
+            return $data['detail'];
+        }
+        if (isset($data['detail']) && is_array($data['detail'])) {
+            foreach (['message', 'error'] as $key) {
+                if (isset($data['detail'][$key]) && is_string($data['detail'][$key])) {
+                    return $data['detail'][$key];
+                }
+            }
+        }
+        foreach (['message', 'error'] as $key) {
+            if (isset($data[$key]) && is_string($data[$key])) {
+                return $data[$key];
+            }
+        }
+        return $fallback;
     }
 
     /** Generate a UUIDv4 — used by CommandsResource::dispatch for idempotency. */

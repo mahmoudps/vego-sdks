@@ -39,8 +39,11 @@ const vego = new VegoClient({ baseUrl: "https://app.iot.vego.sa" });
 await vego.auth.login("admin@vego.sa", process.env.VEGO_PASSWORD!);
 
 const devices = await vego.devices.list({ vendor: "tbit" });
-await vego.commands.unlock(devices[0].id);
-await vego.commands.lockExternal(devices[0].id, "battery");
+const matrix = await vego.commands.matrix({ device_id: devices[0].id });
+if (!vego.commands.supportsCommand(matrix.data, "unlock")) {
+  throw new Error("unlock is not supported by this product/adapter");
+}
+await vego.commands.dispatch(devices[0].id, { name: "unlock" }, { transport: "mqtt" });
 
 const twin = await vego.devices.twin(devices[0].id);
 console.log(twin.reported?.locks);
@@ -75,7 +78,7 @@ handshake; the SDK never places credentials in the WebSocket URL. Call
 | -------- | ----------- | ------- |
 | `vego.auth` | Login flow and session inspection | `vego.auth.login(email, password)` |
 | `vego.devices` | Fleet inventory and per-device sessions | `vego.devices.list({ vendor: "tbit" })` |
-| `vego.commands` | Dispatch canonical commands across vendors | `vego.commands.dispatch(id, { name: "unlock" })` |
+| `vego.commands` | Read the strict command matrix and dispatch supported commands | `vego.commands.matrix({ device_id: id })` |
 | `vego.events` | Historical canonical-event query | `vego.events.query({ kind: "alarm" })` |
 | `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog("tbit-tcp")` |
 | `vego.products` | Product catalogue + docs | `vego.products.get("m131-scooter")` |

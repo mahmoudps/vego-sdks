@@ -20,7 +20,7 @@
  * ```
  */
 
-import { VegoClient as _VegoClient } from "./client.js";
+import { VegoClient as _VegoClient, supportsCommand } from "./client.js";
 import { openStream, type EventStream, type StreamOptions } from "./ws.js";
 import type { CommandDispatchOptions, VegoClientOptions } from "./client.js";
 import type { DeviceTwinReportedEvent } from "./types.js";
@@ -53,4 +53,4 @@ export class VegoClient extends _VegoClient {
   }
 }
 
-export { openStream };
+export { openStream, supportsCommand };
