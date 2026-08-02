@@ -63,6 +63,18 @@ describe("CommandsResource", () => {
     ["forceUnlock", (client) => client.commands.forceUnlock("device-1", "qa verification"), { name: "force_unlock", reason: "qa verification" }],
     ["armAntitheft", (client) => client.commands.armAntitheft("device-1"), { name: "arm_antitheft" }],
     ["fusionLocate", (client) => client.commands.fusionLocate("device-1"), { name: "fusion_locate" }],
+    ["cabinetOpenSlot", (client) => client.commands.cabinetOpenSlot("device-1", 3), { name: "cabinet_open_slot", slot: 3, open_type: 1 }],
+    ["cabinetQuerySlots", (client) => client.commands.cabinetQuerySlots("device-1"), { name: "cabinet_query_slots", realtime: false }],
+    ["cabinetReboot", (client) => client.commands.cabinetReboot("device-1"), { name: "cabinet_reboot" }],
+    ["cabinetEnableSlot", (client) => client.commands.cabinetEnableSlot("device-1", 2), { name: "cabinet_enable_slot", slot: 2 }],
+    ["cabinetLockSlot", (client) => client.commands.cabinetLockSlot("device-1", 2), { name: "cabinet_lock_slot", slot: 2 }],
+    ["cabinetChargeSlot", (client) => client.commands.cabinetChargeSlot("device-1", 2), { name: "cabinet_charge_slot", slot: 2 }],
+    ["cabinetStopCharge", (client) => client.commands.cabinetStopCharge("device-1", 2), { name: "cabinet_stop_charge", slot: 2 }],
+    ["cabinetQueryBms", (client) => client.commands.cabinetQueryBms("device-1", 2), { name: "cabinet_query_bms", slot: 2 }],
+    ["chargerStart", (client) => client.commands.chargerStart("device-1", 2), { name: "charger_start", port: 2 }],
+    ["chargerStop", (client) => client.commands.chargerStop("device-1", 2), { name: "charger_stop", port: 2 }],
+    ["chargerQueryPorts", (client) => client.commands.chargerQueryPorts("device-1"), { name: "charger_query_ports" }],
+    ["chargerReset", (client) => client.commands.chargerReset("device-1"), { name: "charger_reset" }],
   ];
 
   it.each(commandCases)("%s sends the canonical command name unchanged", async (_label, call, expectedCommand) => {

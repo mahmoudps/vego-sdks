@@ -433,4 +433,86 @@ final class CommandsResource
     {
         return $this->dispatch($deviceId, ['name' => 'fusion_locate']);
     }
+
+    // ---- YHZN cabinet / charger (HTTP_CLOUD adapters) --------------------
+
+    /** @return array<string,mixed> */
+    public function cabinetOpenSlot(string $deviceId, int $slot, int $openType = 1): array
+    {
+        return $this->dispatch($deviceId, [
+            'name' => 'cabinet_open_slot',
+            'slot' => $slot,
+            'open_type' => $openType,
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    public function cabinetQuerySlots(string $deviceId, bool $realtime = false, ?int $slot = null): array
+    {
+        $cmd = ['name' => 'cabinet_query_slots', 'realtime' => $realtime];
+        if ($slot !== null) {
+            $cmd['slot'] = $slot;
+        }
+        return $this->dispatch($deviceId, $cmd);
+    }
+
+    /** @return array<string,mixed> */
+    public function cabinetReboot(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'cabinet_reboot']);
+    }
+
+    /** @return array<string,mixed> */
+    public function cabinetQueryBms(string $deviceId, int $slot): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'cabinet_query_bms', 'slot' => $slot]);
+    }
+
+    /** @return array<string,mixed> */
+    public function cabinetEnableSlot(string $deviceId, int $slot): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'cabinet_enable_slot', 'slot' => $slot]);
+    }
+
+    /** @return array<string,mixed> */
+    public function cabinetLockSlot(string $deviceId, int $slot): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'cabinet_lock_slot', 'slot' => $slot]);
+    }
+
+    /** @return array<string,mixed> */
+    public function cabinetChargeSlot(string $deviceId, int $slot): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'cabinet_charge_slot', 'slot' => $slot]);
+    }
+
+    /** @return array<string,mixed> */
+    public function cabinetStopCharge(string $deviceId, int $slot): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'cabinet_stop_charge', 'slot' => $slot]);
+    }
+
+    /** @return array<string,mixed> */
+    public function chargerStart(string $deviceId, int $port): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'charger_start', 'port' => $port]);
+    }
+
+    /** @return array<string,mixed> */
+    public function chargerStop(string $deviceId, int $port): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'charger_stop', 'port' => $port]);
+    }
+
+    /** @return array<string,mixed> */
+    public function chargerQueryPorts(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'charger_query_ports']);
+    }
+
+    /** @return array<string,mixed> */
+    public function chargerReset(string $deviceId): array
+    {
+        return $this->dispatch($deviceId, ['name' => 'charger_reset']);
+    }
 }

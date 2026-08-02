@@ -65,7 +65,7 @@ async def test_devices_list_parses_response(base_url: str) -> None:
             "imei": "352161080000001",
             "label": "S-001",
             "vendor": "tbit",
-            "adapter_name": "tbit-tcp",
+            "adapter_name": "tbit.v103_scooter.mqtt",
             "device_kind": "scooter",
             "hardware_type": "tbit-h",
             "target_mode": "live",

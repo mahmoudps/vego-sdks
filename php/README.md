@@ -5,7 +5,7 @@ Official PHP SDK for the Vego IoT Engine — a typed REST + WebSocket client for
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![php](https://img.shields.io/badge/php-%E2%89%A58.1-777bb4)
 
-Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-ins). PHP 8.1+. Built on Guzzle for REST; WebSocket streaming uses the optional `ratchet/pawl` dependency.
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP_BINARY/MQTT, future plug-ins). PHP 8.1+. Built on Guzzle for REST; WebSocket streaming uses the optional `ratchet/pawl` dependency.
 
 ## Installation
 
@@ -13,7 +13,7 @@ Supported install today: pin the public SDK repo tag and point Composer
 at the checked-out package path:
 
 ```bash
-git clone --branch sdks-v0.1.7 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.2.0 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json
@@ -88,7 +88,7 @@ Call `$vego->auth()->logout()` to clear the in-memory token.
 | `devices()` | Fleet inventory and per-device sessions | `$vego->devices()->list(['vendor' => 'tbit'])` |
 | `commands()` | Read the strict command matrix and dispatch supported commands | `$vego->commands()->matrix(deviceId: $id)` |
 | `events()` | Historical canonical-event query | `$vego->events()->query(['kind' => 'alarm'])` |
-| `vendors()` | Vendor adapters and per-adapter catalog | `$vego->vendors()->catalog('tbit-tcp')` |
+| `vendors()` | Vendor adapters and per-adapter catalog | `$vego->vendors()->catalog('tbit.v103_scooter.mqtt')` |
 | `products()` | Product catalogue + docs | `$vego->products()->get('m131-scooter')` |
 | `geofences()` | Shapes, live status, rule simulation | `$vego->geofences()->statusFor($id)` |
 | `ota()` | Firmware images + OTA jobs | `$vego->ota()->list()` |
@@ -125,6 +125,12 @@ Use the live engine `/api/v1/vendors` and `/api/v1/canonical/schemas`
 responses to decide which helpers are valid for a selected adapter,
 device kind, and transport. Helper availability does not bypass the
 backend adapter `supports(...)` check.
+
+TBIT V1.0.3 devices are exposed through `tbit.v103_scooter.mqtt`,
+`tbit.v103_scooter.tcp_binary`, `tbit.v103_ebike.mqtt`, and
+`tbit.v103_ebike.tcp_binary`. For TBIT MQTT, `get_status` is a telemetry
+trigger; read `heartbeat`, `location`, `bms_info`, or the Device Twin for
+the actual state.
 
 ## WebSocket streaming
 

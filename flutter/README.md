@@ -5,7 +5,7 @@ Official Flutter / Dart SDK for the Vego IoT Engine — a typed REST + WebSocket
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![dart](https://img.shields.io/badge/dart-%E2%89%A53.0-0175c2)
 
-Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-ins). Dart 3+, Flutter 3.10+. Runtime deps: `http`, `web_socket_channel`, `meta`, and `crypto`.
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP_BINARY/MQTT, future plug-ins). Dart 3+, Flutter 3.10+. Runtime deps: `http`, `web_socket_channel`, `meta`, and `crypto`.
 
 ## Installation
 
@@ -16,7 +16,7 @@ dependencies:
   vego_iot:
     git:
       url: https://github.com/mahmoudps/vego-sdks
-      ref: sdks-v0.1.7
+      ref: sdks-v0.2.0
       path: flutter
 ```
 
@@ -29,7 +29,7 @@ install are confirmed:
 
 ```yaml
 dependencies:
-  vego_iot: ^0.1.7
+  vego_iot: ^0.2.0
 ```
 
 ## Quickstart
@@ -86,7 +86,7 @@ For long-lived mobile sessions, pair with `flutter_secure_storage` to persist th
 | `vego.devices` | Fleet inventory and per-device sessions | `vego.devices.list(vendor: 'tbit')` |
 | `vego.commands` | Read the strict command matrix and dispatch supported commands | `vego.commands.matrix(deviceId: id)` |
 | `vego.events` | Historical canonical-event query | `vego.events.query(kind: 'alarm')` |
-| `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog('tbit-tcp')` |
+| `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog('tbit.v103_scooter.mqtt')` |
 | `vego.products` | Product catalogue + docs | `vego.products.get('m131-scooter')` |
 | `vego.geofences` | Shapes, live status, rule simulation | `vego.geofences.statusFor(id)` |
 | `vego.ota` | Firmware images + OTA jobs | `vego.ota.list()` |
@@ -117,6 +117,12 @@ Use the live engine `/api/v1/vendors` and `/api/v1/canonical/schemas`
 responses to decide which builders are valid for a selected adapter,
 device kind, and transport. Builder availability does not bypass the
 backend adapter `supports(...)` check.
+
+TBIT V1.0.3 devices are exposed through `tbit.v103_scooter.mqtt`,
+`tbit.v103_scooter.tcp_binary`, `tbit.v103_ebike.mqtt`, and
+`tbit.v103_ebike.tcp_binary`. For TBIT MQTT, `get_status` is a telemetry
+trigger; read `heartbeat`, `location`, `bms_info`, or the Device Twin for
+the actual state.
 
 ## WebSocket streaming
 

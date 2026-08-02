@@ -4,6 +4,13 @@ All notable changes to the `vego/iot-laravel` package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.0 - 2026-08-02
+
+### Changed
+- Path-require pin for `vego/iot-sdk` bumped to `0.2.0` (YHZN cabinet/charger
+  helpers: `cabinetOpenSlot`, `cabinetEnableSlot`, `chargerStart`, and siblings).
+- Install examples pin the public archive tag `sdks-v0.2.0`.
+
 ## 0.1.8 - 2026-06-26
 
 ### Added

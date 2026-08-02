@@ -540,6 +540,53 @@ export interface LockExternalCommand extends CommandBase {
   name: "lock_external";
   target: ExternalLockTarget;
 }
+export interface CabinetOpenSlotCommand extends CommandBase {
+  name: "cabinet_open_slot";
+  slot: number;
+  open_type?: number;
+}
+export interface CabinetQuerySlotsCommand extends CommandBase {
+  name: "cabinet_query_slots";
+  realtime?: boolean;
+  slot?: number;
+}
+export interface CabinetRebootCommand extends CommandBase {
+  name: "cabinet_reboot";
+}
+export interface CabinetEnableSlotCommand extends CommandBase {
+  name: "cabinet_enable_slot";
+  slot: number;
+}
+export interface CabinetLockSlotCommand extends CommandBase {
+  name: "cabinet_lock_slot";
+  slot: number;
+}
+export interface CabinetChargeSlotCommand extends CommandBase {
+  name: "cabinet_charge_slot";
+  slot: number;
+}
+export interface CabinetStopChargeCommand extends CommandBase {
+  name: "cabinet_stop_charge";
+  slot: number;
+}
+export interface CabinetQueryBmsCommand extends CommandBase {
+  name: "cabinet_query_bms";
+  slot: number;
+}
+export interface ChargerStartCommand extends CommandBase {
+  name: "charger_start";
+  port: number;
+}
+export interface ChargerStopCommand extends CommandBase {
+  name: "charger_stop";
+  port: number;
+}
+export interface ChargerQueryPortsCommand extends CommandBase {
+  name: "charger_query_ports";
+}
+export interface ChargerResetCommand extends CommandBase {
+  name: "charger_reset";
+}
 
 export type CanonicalCommand =
   | UnlockCommand | LockCommand | UnlockExternalCommand | LockExternalCommand
@@ -554,6 +601,11 @@ export type CanonicalCommand =
   | GeofenceAccCommand | BatterySwapCommand
   | PauseRideCommand | ResumeRideCommand | ForceUnlockCommand
   | ArmAntitheftCommand | FusionLocateCommand
+  | CabinetOpenSlotCommand | CabinetQuerySlotsCommand | CabinetRebootCommand
+  | CabinetEnableSlotCommand | CabinetLockSlotCommand | CabinetChargeSlotCommand
+  | CabinetStopChargeCommand | CabinetQueryBmsCommand
+  | ChargerStartCommand | ChargerStopCommand | ChargerQueryPortsCommand
+  | ChargerResetCommand
   // Fallback so callers can dispatch any future command without a SDK bump.
   | (CommandBase & Record<string, unknown>);
 

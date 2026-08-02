@@ -10,7 +10,7 @@ loops.
 Supported install today, pinned to the immutable public SDK release:
 
 ```bash
-pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.1.7#subdirectory=python"
+pip install "git+https://github.com/mahmoudps/vego-sdks@sdks-v0.2.0#subdirectory=python"
 ```
 
 Future registry command, after PyPI publication and clean smoke install
@@ -138,7 +138,8 @@ if client.commands.supports_command(supported, "set_param"):
     await client.commands.dispatch(id, {"name": "set_param", "values": {"PULSE": "120"}})
 
 # Force a transport — useful during a brief MQTT outage.
-await client.commands.dispatch(id, {"name": "lock"}, transport="tcp")
+await client.commands.dispatch(id, {"name": "lock"}, transport="mqtt")
+# Use transport="tcp_binary" only for TBIT binary-TCP fallback devices.
 ```
 
 TBIT product matrices intentionally do not expose `set_led` or headlight
@@ -152,6 +153,12 @@ Use the live engine `/api/v1/vendors` and `/api/v1/canonical/schemas`
 responses to decide whether a selected adapter, device kind, and
 transport can execute that command. Helper availability does not bypass
 the backend adapter `supports(...)` check.
+
+TBIT V1.0.3 devices are exposed through `tbit.v103_scooter.mqtt`,
+`tbit.v103_scooter.tcp_binary`, `tbit.v103_ebike.mqtt`, and
+`tbit.v103_ebike.tcp_binary`. For TBIT MQTT, `get_status` is a telemetry
+trigger; read `heartbeat`, `location`, `bms_info`, or the Device Twin for
+the actual state.
 
 ## WebSocket stream
 

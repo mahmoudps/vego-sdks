@@ -5,14 +5,14 @@ Official TypeScript / JavaScript SDK for the Vego IoT Engine — a typed REST + 
 ![license](https://img.shields.io/badge/license-proprietary-blue)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen)
 
-Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP/MQTT, future plug-ins). Works in browsers, Node 18+, Deno, Bun, and Cloudflare Workers. Zero runtime dependencies.
+Universal across vendor adapters (Omni TCP/MQTT/BLE, TBIT TCP_BINARY/MQTT, future plug-ins). Works in browsers, Node 18+, Deno, Bun, and Cloudflare Workers. Zero runtime dependencies.
 
 ## Installation
 
 Supported install today, pinned to the immutable public SDK release:
 
 ```bash
-npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.1.7.tar.gz
+npm install https://github.com/mahmoudps/vego-sdks/archive/refs/tags/sdks-v0.2.0.tar.gz
 ```
 
 Future registry command, after npm publication and clean smoke install
@@ -80,7 +80,7 @@ handshake; the SDK never places credentials in the WebSocket URL. Call
 | `vego.devices` | Fleet inventory and per-device sessions | `vego.devices.list({ vendor: "tbit" })` |
 | `vego.commands` | Read the strict command matrix and dispatch supported commands | `vego.commands.matrix({ device_id: id })` |
 | `vego.events` | Historical canonical-event query | `vego.events.query({ kind: "alarm" })` |
-| `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog("tbit-tcp")` |
+| `vego.vendors` | Vendor adapters and per-adapter catalog | `vego.vendors.catalog("tbit.v103_scooter.mqtt")` |
 | `vego.products` | Product catalogue + docs | `vego.products.get("m131-scooter")` |
 | `vego.geofences` | Shapes, live status, rule simulation | `vego.geofences.statusFor(id)` |
 | `vego.ota` | Firmware images + OTA jobs | `vego.ota.upload({ vendor, hardwareType, version, file })` |
@@ -119,6 +119,12 @@ Use the live engine `/api/v1/vendors` and `/api/v1/canonical/schemas`
 responses to decide which helpers are valid for a specific adapter,
 device kind, and transport. Helper availability does not override the
 backend adapter `supports(...)` check.
+
+TBIT V1.0.3 devices are exposed through `tbit.v103_scooter.mqtt`,
+`tbit.v103_scooter.tcp_binary`, `tbit.v103_ebike.mqtt`, and
+`tbit.v103_ebike.tcp_binary`. For TBIT MQTT, `get_status` is a telemetry
+trigger; read `heartbeat`, `location`, `bms_info`, or the Device Twin for
+the actual state.
 
 ## WebSocket streaming
 

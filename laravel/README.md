@@ -13,7 +13,7 @@ Supported install today: pin the public SDK repo tag and point Composer
 at the checked-out PHP and Laravel package paths:
 
 ```bash
-git clone --branch sdks-v0.1.7 --depth 1 https://github.com/mahmoudps/vego-sdks.git
+git clone --branch sdks-v0.2.0 --depth 1 https://github.com/mahmoudps/vego-sdks.git
 ```
 
 ```json
@@ -115,7 +115,7 @@ The facade re-exports every PHP SDK resource — see [`vego/iot-sdk`](../php) fo
 | `Vego::devices()` | Fleet inventory and per-device sessions | `Vego::devices()->list(['vendor' => 'tbit'])` |
 | `Vego::commands()` | Read the strict command matrix and dispatch supported commands | `Vego::commands()->matrix(deviceId: $id)` |
 | `Vego::events()` | Historical canonical-event query | `Vego::events()->query(['kind' => 'alarm'])` |
-| `Vego::vendors()` | Vendor adapters and per-adapter catalog | `Vego::vendors()->catalog('tbit-tcp')` |
+| `Vego::vendors()` | Vendor adapters and per-adapter catalog | `Vego::vendors()->catalog('tbit.v103_scooter.mqtt')` |
 | `Vego::products()` | Product catalogue + docs | `Vego::products()->get('m131-scooter')` |
 | `Vego::geofences()` | Shapes, live status, rule simulation | `Vego::geofences()->statusFor($id)` |
 | `Vego::ota()` | Firmware images + OTA jobs | `Vego::ota()->list()` |
@@ -137,6 +137,12 @@ Resolve per-device support from `/api/v1/vendors` and
 `/api/v1/canonical/schemas`; helper availability is not permission to
 run a command on every adapter or transport.
 
+TBIT V1.0.3 devices are exposed through `tbit.v103_scooter.mqtt`,
+`tbit.v103_scooter.tcp_binary`, `tbit.v103_ebike.mqtt`, and
+`tbit.v103_ebike.tcp_binary`. For TBIT MQTT, `get_status` is a telemetry
+trigger; read `heartbeat`, `location`, `bms_info`, or the Device Twin for
+the actual state.
+
 ## Artisan commands
 
 ```bash
@@ -145,7 +151,7 @@ run a command on every adapter or transport.
 php artisan vego:dispatch 8a3f1c20-… unlock --param=user_id=42
 php artisan vego:dispatch 862499071460100 voice_prompt --param=voice_id=welcome
 php artisan vego:dispatch OMNI_M131_UUID set_led --param=head_light=on --param=rear_light=off
-php artisan vego:dispatch 8a3f-… lock --transport=tcp
+php artisan vego:dispatch 8a3f-… lock --transport=mqtt
 
 # TBIT-only parameter-bag write.
 php artisan vego:dispatch 8a3f-… set_param --param=values=PULSE=120,MAXECUSPEED=25

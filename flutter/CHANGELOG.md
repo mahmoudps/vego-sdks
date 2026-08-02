@@ -4,6 +4,13 @@ All notable changes to the `vego_iot` Flutter / Dart SDK are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 the SDK adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.0 - 2026-08-02
+
+### Changed
+- Lockstep release with sister SDKs that add YHZN cabinet/charger command
+  helpers. Flutter dispatch continues via `commands.dispatch` / typed helpers
+  already present; pin install examples to `sdks-v0.2.0`.
+
 ## 0.1.8 - 2026-06-26
 
 ### Added

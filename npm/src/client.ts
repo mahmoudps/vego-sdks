@@ -669,6 +669,75 @@ class CommandsResource {
     return this.run(device_id, { name: "fusion_locate" }, opts);
   }
 
+  /** YHZN swap cabinet — adapter ``yhzn.swap_cabinet.http_cloud``. */
+  cabinetOpenSlot(
+    device_id: UUID,
+    slot: number,
+    opts: CommandDispatchOptions & { openType?: number } = {},
+  ): Promise<CommandAck> {
+    return this.run(
+      device_id,
+      { name: "cabinet_open_slot", slot, open_type: opts.openType ?? 1 },
+      opts,
+    );
+  }
+
+  cabinetQuerySlots(
+    device_id: UUID,
+    opts: CommandDispatchOptions & { realtime?: boolean; slot?: number } = {},
+  ): Promise<CommandAck> {
+    return this.run(
+      device_id,
+      {
+        name: "cabinet_query_slots",
+        realtime: opts.realtime ?? false,
+        ...(opts.slot != null ? { slot: opts.slot } : {}),
+      },
+      opts,
+    );
+  }
+
+  cabinetReboot(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "cabinet_reboot" }, opts);
+  }
+
+  cabinetEnableSlot(device_id: UUID, slot: number, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "cabinet_enable_slot", slot }, opts);
+  }
+
+  cabinetLockSlot(device_id: UUID, slot: number, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "cabinet_lock_slot", slot }, opts);
+  }
+
+  cabinetChargeSlot(device_id: UUID, slot: number, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "cabinet_charge_slot", slot }, opts);
+  }
+
+  cabinetStopCharge(device_id: UUID, slot: number, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "cabinet_stop_charge", slot }, opts);
+  }
+
+  cabinetQueryBms(device_id: UUID, slot: number, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "cabinet_query_bms", slot }, opts);
+  }
+
+  /** YHZN fast charger — adapter ``yhzn.fast_charger.http_cloud``. */
+  chargerStart(device_id: UUID, port: number, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "charger_start", port }, opts);
+  }
+
+  chargerStop(device_id: UUID, port: number, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "charger_stop", port }, opts);
+  }
+
+  chargerQueryPorts(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "charger_query_ports" }, opts);
+  }
+
+  chargerReset(device_id: UUID, opts: CommandDispatchOptions = {}): Promise<CommandAck> {
+    return this.run(device_id, { name: "charger_reset" }, opts);
+  }
+
   /** GET /api/v1/canonical/schemas — JSON-Schema definitions for every
    * command + category mapping. Used by the SPA's CommandConsole to
    * render dynamic forms. */

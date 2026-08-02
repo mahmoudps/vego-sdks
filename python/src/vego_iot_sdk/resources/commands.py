@@ -554,6 +554,105 @@ class CommandsResource:
     async def fusion_locate(self, device_id: UUID, *, transport: Transport | None = None) -> CommandAck:
         return await self.dispatch(device_id, {"name": "fusion_locate"}, transport=transport)
 
+    async def cabinet_open_slot(
+        self,
+        device_id: UUID,
+        slot: int,
+        *,
+        open_type: int = 1,
+        transport: Transport | None = None,
+    ) -> CommandAck:
+        """YHZN swap cabinet — requires ``yhzn.swap_cabinet.http_cloud``."""
+        return await self.dispatch(
+            device_id,
+            {"name": "cabinet_open_slot", "slot": slot, "open_type": open_type},
+            transport=transport,
+        )
+
+    async def cabinet_query_slots(
+        self,
+        device_id: UUID,
+        *,
+        realtime: bool = False,
+        slot: int | None = None,
+        transport: Transport | None = None,
+    ) -> CommandAck:
+        cmd: dict[str, Any] = {"name": "cabinet_query_slots", "realtime": realtime}
+        if slot is not None:
+            cmd["slot"] = slot
+        return await self.dispatch(device_id, cmd, transport=transport)
+
+    async def cabinet_reboot(
+        self, device_id: UUID, *, transport: Transport | None = None
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id, {"name": "cabinet_reboot"}, transport=transport
+        )
+
+    async def cabinet_enable_slot(
+        self, device_id: UUID, slot: int, *, transport: Transport | None = None
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id, {"name": "cabinet_enable_slot", "slot": slot}, transport=transport
+        )
+
+    async def cabinet_lock_slot(
+        self, device_id: UUID, slot: int, *, transport: Transport | None = None
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id, {"name": "cabinet_lock_slot", "slot": slot}, transport=transport
+        )
+
+    async def cabinet_charge_slot(
+        self, device_id: UUID, slot: int, *, transport: Transport | None = None
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id, {"name": "cabinet_charge_slot", "slot": slot}, transport=transport
+        )
+
+    async def cabinet_stop_charge(
+        self, device_id: UUID, slot: int, *, transport: Transport | None = None
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id, {"name": "cabinet_stop_charge", "slot": slot}, transport=transport
+        )
+
+    async def cabinet_query_bms(
+        self, device_id: UUID, slot: int, *, transport: Transport | None = None
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id, {"name": "cabinet_query_bms", "slot": slot}, transport=transport
+        )
+
+    async def charger_start(
+        self, device_id: UUID, port: int, *, transport: Transport | None = None
+    ) -> CommandAck:
+        """YHZN fast charger — requires ``yhzn.fast_charger.http_cloud``."""
+        return await self.dispatch(
+            device_id, {"name": "charger_start", "port": port}, transport=transport
+        )
+
+    async def charger_stop(
+        self, device_id: UUID, port: int, *, transport: Transport | None = None
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id, {"name": "charger_stop", "port": port}, transport=transport
+        )
+
+    async def charger_query_ports(
+        self, device_id: UUID, *, transport: Transport | None = None
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id, {"name": "charger_query_ports"}, transport=transport
+        )
+
+    async def charger_reset(
+        self, device_id: UUID, *, transport: Transport | None = None
+    ) -> CommandAck:
+        return await self.dispatch(
+            device_id, {"name": "charger_reset"}, transport=transport
+        )
+
     async def set_led(
         self,
         device_id: UUID,
